@@ -90,6 +90,8 @@ In VS Code, **Ctrl+Shift+B** publishes without the MSI. **Alt+Shift+B** prompts 
 
 The pane beside the Feed Library filters by one or more sources and categories. **All feeds** clears selections. Expand **Sources** to pick a feed or its categories. Click to replace the selection; hold **Ctrl** to add more. Its divider position and collapsed state are saved and restored.
 
+**Search** and **View and listening history** show results in the Feed Library. Their controls sort results and filter by the last view or listen time and by activity type. An article can be both viewed and listened to; the time filter always uses the latest of either activity. Other library filters, such as **Unread only**, still apply.
+
 #### Marking, deleting and rebuilding
 
 - **Mark visible as read** applies only to articles currently shown. To mark the whole library, choose **All feeds** and clear other filters.

@@ -443,7 +443,8 @@ public sealed class ArticleAudio : INotifyPropertyChanged
     public bool HasBeenViewed => LastViewedAt.HasValue;
     public bool HasBeenListenedTo => LastListenedAt.HasValue;
     public DateTimeOffset? LastActivityAt =>
-        LastViewedAt > LastListenedAt ? LastViewedAt : LastListenedAt;
+        LastViewedAt is null ? LastListenedAt :
+        LastListenedAt is null || LastViewedAt > LastListenedAt ? LastViewedAt : LastListenedAt;
 
     public bool HasArticleUrl => Uri.TryCreate(ArticleUrl, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
 

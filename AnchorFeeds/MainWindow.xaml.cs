@@ -1345,6 +1345,7 @@ public partial class MainWindow : Window
     {
         _navigationMode = mode;
         _selectedFeedCategories.Clear();
+        _selectedFeedGroups.Clear();
         SearchOptionsPanel.Visibility = mode is NavigationMode.Search or NavigationMode.History
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -4242,9 +4243,6 @@ public partial class MainWindow : Window
                     case "age_oldest":
                         view.SortDescriptions.Add(new SortDescription(nameof(ArticleAudio.LastActivityAt), ListSortDirection.Ascending));
                         break;
-                    case "age_newest":
-                        view.SortDescriptions.Add(new SortDescription(nameof(ArticleAudio.LastActivityAt), ListSortDirection.Descending));
-                        break;
                     default:
                         view.SortDescriptions.Add(new SortDescription(nameof(ArticleAudio.LastActivityAt), ListSortDirection.Descending));
                         view.SortDescriptions.Add(new SortDescription(nameof(ArticleAudio.SortDate), ListSortDirection.Descending));
@@ -4275,6 +4273,7 @@ public partial class MainWindow : Window
             (!applyHistoryOptions || MatchesConsumption(article, consumptionFilter)) &&
             MatchesHistoryAge(article, ageFilter, applyHistoryOptions);
         view.Refresh();
+        NavigationResultCountText.Text = $"{ArticleList.Items.Count} result(s) in Feed Library";
         UpdateArticleListEndPadding();
         if (ArticleList.Items.Count == 0)
         {
