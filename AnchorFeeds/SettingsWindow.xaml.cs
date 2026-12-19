@@ -87,6 +87,9 @@ public partial class SettingsWindow : Window
         InterfaceThemeComboBox.SelectedItem = InterfaceThemeComboBox.Items
             .Cast<ComboBoxItem>()
             .First(item => string.Equals((string)item.Tag, settings.AppearanceTheme, StringComparison.OrdinalIgnoreCase));
+        BackgroundTaskThrottlingComboBox.SelectedItem = BackgroundTaskThrottlingComboBox.Items
+            .Cast<ComboBoxItem>()
+            .First(item => string.Equals((string)item.Tag, settings.BackgroundTaskThrottling, StringComparison.Ordinal));
         ArticleListFontFamilyComboBox.Text = settings.ArticleListFontFamily;
         ArticleListFontSizeComboBox.Text = settings.ArticleListFontSize.ToString("0.##", CultureInfo.InvariantCulture);
         ArticleTextFontFamilyComboBox.Text = settings.ArticleTextFontFamily;
@@ -670,6 +673,9 @@ public partial class SettingsWindow : Window
                 AppearanceTheme = InterfaceThemeComboBox.SelectedItem is ComboBoxItem { Tag: string theme }
                     ? theme
                     : throw new InvalidDataException("Select an interface theme."),
+                BackgroundTaskThrottling = BackgroundTaskThrottlingComboBox.SelectedItem is ComboBoxItem { Tag: string throttling }
+                    ? throttling
+                    : throw new InvalidDataException("Select a background task throttling option."),
                 Hotkeys = new HotkeySettings
                 {
                     PlayPause = PlayPauseHotkeyTextBox.Text.Trim(),

@@ -136,6 +136,13 @@ public sealed class AppSettings
     [YamlMember(Alias = "appearance_theme")]
     public string AppearanceTheme { get; set; } = "light";
 
+    public const string ThrottleNever = "unthrottled";
+    public const string ThrottleWhenVisible = "when_visible";
+    public const string ThrottleAlways = "always";
+
+    [YamlMember(Alias = "background_task_throttling")]
+    public string BackgroundTaskThrottling { get; set; } = ThrottleNever;
+
     [YamlMember(Alias = "hotkeys")]
     public HotkeySettings Hotkeys { get; set; } = new();
 
@@ -212,6 +219,11 @@ public sealed class AppSettings
         if (AppearanceTheme is not ("light" or "dark" or "charcoal" or "system_desktop"))
         {
             throw new InvalidDataException("appearance_theme must be 'light', 'dark', 'charcoal', or 'system_desktop'.");
+        }
+
+        if (BackgroundTaskThrottling is not (ThrottleNever or ThrottleWhenVisible or ThrottleAlways))
+        {
+            throw new InvalidDataException("background_task_throttling must be 'unthrottled', 'when_visible', or 'always'.");
         }
 
         if (string.IsNullOrWhiteSpace(AiPromptInstruction) || AiPromptInstruction.Length > 500)

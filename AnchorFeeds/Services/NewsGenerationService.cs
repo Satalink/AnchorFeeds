@@ -13,6 +13,7 @@ public sealed class NewsGenerationService(
     AppSettings settings,
     string applicationDirectory,
     FeedCategoryPreferencesService categoryPreferences,
+    AudioGenerationThrottle audioThrottle,
     FeedUpdateStateService? feedUpdateState = null)
 {
     private const int EdgeTtsDefaultBitrateKbps = 48;
@@ -22,6 +23,7 @@ public sealed class NewsGenerationService(
     private const string WindowsSpeechEngineName = "Windows Speech";
     private static readonly HttpClient HttpClient = new() { Timeout = Timeout.InfiniteTimeSpan };
     private readonly FeedUpdateStateService _feedUpdateState = InitializeFeedState(feedUpdateState, settings);
+    private readonly AudioGenerationThrottle _audioThrottle = audioThrottle;
     private readonly string _outputDirectory = ArticleFileNaming.ResolveOutputDirectory(
         applicationDirectory,
         settings.OutputDirectory);
@@ -222,7 +224,7 @@ public sealed class NewsGenerationService(
             List<NewsArticle> articles;
             try
             {
-                articles = ParseArticles(xml, feedUri);
+                articles = _audioThrottle.RunCpuWork(() => ParseArticles(xml, feedUri));
             }
             catch (Exception ex) when (ex is XmlException or InvalidDataException)
             {
@@ -390,11 +392,11 @@ public sealed class NewsGenerationService(
                     }
                 }
 
-                var bodyText = ArticleContentFormatter.CreatePlainText(
+                var bodyText = _audioThrottle.RunCpuWork(() => ArticleContentFormatter.CreatePlainText(
                     article.DescriptionHtml,
                     string.IsNullOrWhiteSpace(article.Description)
                         ? article.Title
-                        : article.Description);
+                        : article.Description));
                 var articleAudio = new ArticleAudio
                 {
                     FilePath = selectedBodyPath,
@@ -545,6 +547,31 @@ public sealed class NewsGenerationService(
         IProgress<string> progress,
         CancellationToken cancellationToken)
     {
+        await _audioThrottle.EnterAsync(cancellationToken);
+        try
+        {
+            return await GenerateAudioFileCoreAsync(edgeTtsPath, voices, startingVoiceIndex, text, outputPath,
+                articleTitle, feedHost, bitrateKbps, ttsEngine, progress, cancellationToken);
+        }
+        finally
+        {
+            _audioThrottle.Exit();
+        }
+    }
+
+    private async Task<AudioGenerationResult> GenerateAudioFileCoreAsync(
+        string edgeTtsPath,
+        IReadOnlyList<string> voices,
+        int startingVoiceIndex,
+        string text,
+        string outputPath,
+        string articleTitle,
+        string feedHost,
+        int bitrateKbps,
+        string ttsEngine,
+        IProgress<string> progress,
+        CancellationToken cancellationToken)
+    {
         var outputDirectory = Path.GetDirectoryName(outputPath)
             ?? throw new InvalidDataException($"Audio output path has no directory: {outputPath}");
         Directory.CreateDirectory(outputDirectory);
@@ -605,7 +632,11 @@ public sealed class NewsGenerationService(
                 try
                 {
                     progress.Report($"Generating {articleTitle} with Windows speech");
-                    await Task.Run(() => SynthesizeWithWindowsSpeech(text, wavPath), cancellationToken);
+                    await Task.Run(() => _audioThrottle.RunCpuWork(() =>
+                    {
+                        SynthesizeWithWindowsSpeech(text, wavPath);
+                        return true;
+                    }), cancellationToken);
                     await RunFfmpegAsync(
                         FindFfmpeg(),
                         wavPath,
@@ -733,7 +764,6 @@ public sealed class NewsGenerationService(
             {
                 throw new InvalidOperationException("Could not start edge-tts.");
             }
-
             var standardError = process.StandardError.ReadToEndAsync(cancellationToken);
             var standardOutput = process.StandardOutput.ReadToEndAsync(cancellationToken);
             try
@@ -768,7 +798,7 @@ public sealed class NewsGenerationService(
         }
     }
 
-    private static async Task RunFfmpegAsync(
+    private async Task RunFfmpegAsync(
         string ffmpegPath,
         string inputPath,
         string outputPath,
@@ -803,24 +833,31 @@ public sealed class NewsGenerationService(
         {
             throw new InvalidOperationException("Could not start FFmpeg.");
         }
-
-        var standardError = process.StandardError.ReadToEndAsync(cancellationToken);
-        var standardOutput = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        _audioThrottle.Track(process);
         try
         {
-            await process.WaitForExitAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(true);
-            throw;
-        }
+            var standardError = process.StandardError.ReadToEndAsync(cancellationToken);
+            var standardOutput = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            try
+            {
+                await process.WaitForExitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                process.Kill(true);
+                throw;
+            }
 
-        var error = await standardError;
-        _ = await standardOutput;
-        if (process.ExitCode != 0)
+            var error = await standardError;
+            _ = await standardOutput;
+            if (process.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"FFmpeg failed to encode MP3 at {bitrateKbps} kbps (exit code {process.ExitCode}): {error.Trim()}");
+            }
+        }
+        finally
         {
-            throw new InvalidOperationException($"FFmpeg failed to encode MP3 at {bitrateKbps} kbps (exit code {process.ExitCode}): {error.Trim()}");
+            _audioThrottle.Untrack(process);
         }
     }
 

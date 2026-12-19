@@ -161,6 +161,7 @@ Open **Settings** with the cog. Changes are saved to the selected settings desti
 ### Interface
 
 - **Theme:** **Light**, **Dark**, **Charcoal**, or **System Desktop Theme** (follows the Windows light/dark preference and system colors, and refreshes when they change). Saved as `appearance_theme`.
+- **Background task throttling:** choose unthrottled (default), throttle while the main window or ticker is visible, or always throttle. Throttling limits concurrent article audio generation to one and lowers the priority of feed parsing, Windows speech, and encoding; feed downloads can still overlap. Already-running audio generation finishes when throttling is enabled. Saved as `background_task_throttling`.
 - **Fonts:** family and size for the Title List and Article Text, applied immediately.
 - **Hot keys:** see [Hot keys](#hot-keys).
 

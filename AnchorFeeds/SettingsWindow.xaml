@@ -229,6 +229,16 @@
                         </ComboBox>
                         <TextBlock Text="System Desktop Theme follows the Windows light/dark app setting and uses Windows system colors for text, controls, and selection. The theme is applied when you save settings."
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,16" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Background task throttling" FontWeight="SemiBold" />
+                            <Button Style="{StaticResource HelpButtonStyle}"
+                                    ToolTip="Limits concurrent article audio generation and lowers the CPU priority of feed parsing, Windows speech, and encoding. The GUI option applies while the main window or ticker is visible. Feed downloads can still overlap." />
+                        </StackPanel>
+                        <ComboBox x:Name="BackgroundTaskThrottlingComboBox" Margin="0,4,0,12">
+                            <ComboBoxItem Content="Unthrottled" Tag="unthrottled" />
+                            <ComboBoxItem Content="Throttle background tasks if GUI displayed" Tag="when_visible" />
+                            <ComboBoxItem Content="Throttle background tasks always" Tag="always" />
+                        </ComboBox>
                         <TextBlock Text="Text appearance" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
                         <Grid Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>

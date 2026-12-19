@@ -170,6 +170,8 @@ public partial class MainWindow : Window
     private readonly List<FeedCategorySelection> _selectedFeedCategories = [];
     private readonly List<string> _selectedFeedGroups = [];
     private readonly AudioPlaylistExportService _playlistExportService = new();
+    private readonly AudioGenerationThrottle _audioGenerationThrottle = new();
+    private bool _batchingLibraryRefresh;
 
     private readonly WindowPlacementService _windowPlacementService = new();
     private readonly FeedCategoryPreferencesService _feedCategoryPreferences = new();
@@ -344,6 +346,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        IsVisibleChanged += (_, _) => UpdateAudioGenerationThrottle();
         ArticleList.AddHandler(ScrollBar.ScrollEvent, new ScrollEventHandler(ArticleList_ScrollBarScroll), true);
         _articleListReadTimer.Tick += (_, _) => ApplyScrolledArticleReadState();
         DiagnosticLog.Write("Startup", "Main window initialization started.");
@@ -373,8 +376,10 @@ public partial class MainWindow : Window
             settings = settingsService.Load();
             library = new AudioLibraryService(settings, AppContext.BaseDirectory, _feedCategoryPreferences);
             library.Refresh();
-            generator = new NewsGenerationService(settings, AppContext.BaseDirectory, _feedCategoryPreferences);
+            generator = new NewsGenerationService(settings, AppContext.BaseDirectory, _feedCategoryPreferences,
+                _audioGenerationThrottle);
             _settings = settings;
+            UpdateAudioGenerationThrottle();
             ApplyFavoriteCategoryFlags(library.Items);
             DiagnosticLog.Write("Startup", $"Loaded {library.Items.Count} article(s) from {library.OutputDirectory}.");
         }
@@ -767,11 +772,13 @@ public partial class MainWindow : Window
                     _ = LoadArticleImageAsync(_currentArticle);
                 }
             });
-            var result = automatic
-                ? await _generator.GenerateDueFeedsAsync(progress, generatedArticles, _feedUpdateCancellation.Token)
-                : await _generator.GenerateAsync(progress, generatedArticles, _feedUpdateCancellation.Token);
+            var generator = _generator;
+            var cancellationToken = _feedUpdateCancellation.Token;
+            var result = await Task.Run(() => automatic
+                ? generator.GenerateDueFeedsAsync(progress, generatedArticles, cancellationToken)
+                : generator.GenerateAsync(progress, generatedArticles, cancellationToken));
             _lastAutomaticUpdateFailure = null;
-            _library.Refresh();
+            RefreshLibraryAfterGeneration();
             ApplyFavoriteCategoryFlags();
             _deferredUnreadFilterPaths.Clear();
             UpdateFilter();
@@ -812,7 +819,7 @@ public partial class MainWindow : Window
         catch (OperationCanceledException) when (_feedUpdateCancellation?.IsCancellationRequested == true)
         {
             DiagnosticLog.Write("Feeds", "Feed update cancelled.");
-            _library.Refresh();
+            RefreshLibraryAfterGeneration();
             ApplyFavoriteCategoryFlags();
             UpdateFilter();
             StatusText.Text = "Feed update paused. Select Update Feeds or wait for the next scheduled update to resume.";
@@ -1041,6 +1048,7 @@ public partial class MainWindow : Window
             RebuildLibrary = RebuildLibrary,
             PruneLibrary = PruneLibrary
         };
+        dialog.IsVisibleChanged += (_, _) => UpdateAudioGenerationThrottle();
         if (selectFeeds)
         {
             dialog.SelectFeedsTab();
@@ -1074,6 +1082,7 @@ public partial class MainWindow : Window
             ArticleList.SelectedItem = null;
             UpdateSystemMediaTransportControls();
             _settings = _settingsService.Load();
+            UpdateAudioGenerationThrottle();
             _selectedFeedGroups.RemoveAll(selected => !_settings.FeedGroups.Any(group =>
                 group.Key.Equals(selected, StringComparison.OrdinalIgnoreCase)));
             ConfigureArticleListScrollReading();
@@ -1086,7 +1095,8 @@ public partial class MainWindow : Window
             _library = new AudioLibraryService(_settings, AppContext.BaseDirectory, _feedCategoryPreferences);
             _library.Refresh();
             _generator = new NewsGenerationService(
-                _settings, AppContext.BaseDirectory, _feedCategoryPreferences, _generator.FeedUpdateState);
+                _settings, AppContext.BaseDirectory, _feedCategoryPreferences, _audioGenerationThrottle,
+                _generator.FeedUpdateState);
             ConfigureFeedUpdateTimer();
             ArticleList.ItemsSource = _library.Items;
             HookLibraryCounts();
@@ -2967,15 +2977,13 @@ public partial class MainWindow : Window
             var progress = new Progress<string>(message => StatusText.Text = message);
             var generatedArticles = new Progress<ArticleAudio>(rebuiltArticle =>
                 _library.AddOrUpdate(rebuiltArticle));
-            var result = await _generator.GenerateAsync(
-                progress,
-                generatedArticles,
-                CancellationToken.None,
-                article,
-                ttsEngineOverride: ttsEngineOverride);
+            var generator = _generator;
+            var result = await Task.Run(() => generator.GenerateAsync(
+                progress, generatedArticles, CancellationToken.None, article,
+                ttsEngineOverride: ttsEngineOverride));
 
             _currentArticle = null;
-            _library.Refresh();
+            RefreshLibraryAfterGeneration();
             ApplyFavoriteCategoryFlags();
             UpdateFilter();
             var rebuilt = _library.Items.FirstOrDefault(item =>
@@ -4597,6 +4605,11 @@ public partial class MainWindow : Window
 
         _library.Items.CollectionChanged += (_, e) =>
         {
+            if (_batchingLibraryRefresh)
+            {
+                return;
+            }
+
             if (e.NewItems is not null)
             {
                 foreach (ArticleAudio article in e.NewItems)
@@ -4618,6 +4631,31 @@ public partial class MainWindow : Window
             UpdateLibraryCounts();
         };
         UpdateLibraryCounts();
+    }
+
+    private void RefreshLibraryAfterGeneration()
+    {
+        foreach (var article in _library.Items)
+        {
+            article.PropertyChanged -= Article_PropertyChanged;
+        }
+
+        _batchingLibraryRefresh = true;
+        try
+        {
+            _library.Refresh();
+        }
+        finally
+        {
+            _batchingLibraryRefresh = false;
+            foreach (var article in _library.Items)
+            {
+                article.PropertyChanged += Article_PropertyChanged;
+            }
+            ConfigureRelativeTimeTimer();
+            BuildNavigationTree();
+            UpdateLibraryCounts();
+        }
     }
 
     private void Article_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -4870,6 +4908,7 @@ public partial class MainWindow : Window
         if (_tickerWindow is null)
         {
             _tickerWindow = new TickerWindow();
+            _tickerWindow.IsVisibleChanged += (_, _) => UpdateAudioGenerationThrottle();
             _tickerWindow.ArticleClicked += OpenArticleFromTicker;
             _tickerWindow.ArticleDismissed += DismissArticleFromTicker;
             _tickerWindow.AudioErrorClicked += article =>
@@ -5123,6 +5162,7 @@ public partial class MainWindow : Window
     protected override void OnStateChanged(EventArgs e)
     {
         base.OnStateChanged(e);
+        UpdateAudioGenerationThrottle();
         if (WindowState == WindowState.Minimized)
         {
             StopStartupSplash();
@@ -5145,6 +5185,14 @@ public partial class MainWindow : Window
             _tickerSuppressed = false;
             UpdateTickerVisibility();
         }
+    }
+
+    private void UpdateAudioGenerationThrottle()
+    {
+        var visible = (IsVisible && WindowState != WindowState.Minimized) ||
+            _tickerWindow?.IsVisible == true ||
+            OwnedWindows.Cast<Window>().Any(window => window.IsVisible && window.WindowState != WindowState.Minimized);
+        _audioGenerationThrottle.Update(_settings?.BackgroundTaskThrottling ?? AppSettings.ThrottleNever, visible);
     }
 
     protected override void OnClosing(CancelEventArgs e)
