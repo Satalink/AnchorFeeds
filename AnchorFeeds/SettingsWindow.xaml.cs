@@ -1,9 +1,12 @@
 using System.Globalization;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Navigation;
 using Microsoft.Win32;
 using AnchorFeeds.Models;
 using AnchorFeeds.Services;
@@ -56,6 +59,13 @@ public partial class SettingsWindow : Window
     public SettingsWindow(AppSettings settings, FeedCategoryPreferencesService feedCategoryPreferencesService)
     {
         InitializeComponent();
+        var informationalVersion = Assembly.GetEntryAssembly()?
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        var versionParts = informationalVersion?.Split('+', 2);
+        VersionTextBlock.Text = versionParts is { Length: > 0 } ? versionParts[0] : "Unknown";
+        BuildIdTextBlock.Text = versionParts is { Length: > 1 } && !string.IsNullOrWhiteSpace(versionParts[1])
+            ? versionParts[1]
+            : "Unknown";
         VoiceSamplePlayer.Volume = AudioMuteService.IsMuted ? 0 : 1;
         AudioMuteService.MuteChanged += AudioMuteService_MuteChanged;
         LocalizationService.Apply(this);
@@ -189,6 +199,12 @@ public partial class SettingsWindow : Window
         {
             TickerSoundPathTextBox.Text = dialog.FileName;
         }
+    }
+
+    private void AboutLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        e.Handled = true;
     }
 
     private void ClearTickerSoundButton_Click(object sender, RoutedEventArgs e) =>

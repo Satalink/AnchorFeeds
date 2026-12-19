@@ -815,6 +815,30 @@
                     </Grid>
                     </ScrollViewer>
                 </TabItem>
+
+                <TabItem Header="About">
+                    <StackPanel Margin="12,8,8,8">
+                        <TextBlock Text="Version" FontWeight="SemiBold" />
+                        <TextBlock x:Name="VersionTextBlock" Margin="0,2,0,12" />
+                        <TextBlock Text="BuildID" FontWeight="SemiBold" />
+                        <TextBlock x:Name="BuildIdTextBlock" Margin="0,2,0,16" />
+                        <TextBlock FontWeight="SemiBold" Text="GitHub Repository" />
+                        <TextBlock Margin="0,2,0,12">
+                            <Hyperlink NavigateUri="https://github.com/satalink/anchorfeeds"
+                                       RequestNavigate="AboutLink_RequestNavigate">github.com/satalink/anchorfeeds</Hyperlink>
+                        </TextBlock>
+                        <TextBlock FontWeight="SemiBold" Text="Support" />
+                        <TextBlock Margin="0,2,0,12">
+                            <Hyperlink NavigateUri="https://github.com/Satalink/AnchorFeeds/issues"
+                                       RequestNavigate="AboutLink_RequestNavigate">GitHub Issues</Hyperlink>
+                        </TextBlock>
+                        <TextBlock FontWeight="SemiBold" Text="Author" />
+                        <TextBlock Margin="0,2,0,0">
+                            <Hyperlink NavigateUri="https://github.com/satalink"
+                                       RequestNavigate="AboutLink_RequestNavigate">github.com/satalink</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </TabItem>
         </TabControl>
     </DockPanel>
 </Window>
