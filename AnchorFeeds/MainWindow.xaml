@@ -664,7 +664,7 @@
                                         CornerRadius="6" Visibility="Collapsed" Cursor="Hand"
                                         MouseLeftButtonUp="ScanCountdownOverlay_MouseLeftButtonUp">
                                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <TextBlock Text="Next article in" Foreground="White"
+                                        <TextBlock x:Name="ScanCountdownLabel" Text="Next article in" Foreground="White"
                                                    HorizontalAlignment="Center" FontSize="20"
                                                    Margin="0,0,0,8" />
                                         <TextBlock x:Name="ScanCountdownText" Text="7"

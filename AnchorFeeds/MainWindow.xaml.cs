@@ -2983,7 +2983,8 @@ public partial class MainWindow : Window
     private void ScanCountdownOverlay_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
-        if (_currentArticle is null || !_scanCountdownActive)
+        if (_currentArticle is null ||
+            (!_scanCountdownActive && !IsZeroCountdownTitlePlaying()))
         {
             return;
         }
@@ -3018,6 +3019,12 @@ public partial class MainWindow : Window
         UpdateArticleMediaLayout();
         OpenAudioSegment(AudioSegment.Body, bodyPath);
     }
+
+    private bool IsZeroCountdownTitlePlaying() =>
+        _settings.ScanCountdownSeconds == 0 &&
+        _scanModeForCurrentArticle &&
+        _isPlaying &&
+        _audioSegment == AudioSegment.Title;
 
     private void ArticleTitleButton_Click(object sender, RoutedEventArgs e)
     {
@@ -3529,8 +3536,12 @@ public partial class MainWindow : Window
                                       (!hasVisibleArticles || _splashVideoFailed || _splashVideoStopped)
             ? Visibility.Visible
             : Visibility.Collapsed;
+        var showScanOverlay = _scanCountdownActive || IsZeroCountdownTitlePlaying();
+        ScanCountdownLabel.Visibility = _scanCountdownActive ? Visibility.Visible : Visibility.Collapsed;
+        ScanCountdownText.Visibility = _scanCountdownActive ? Visibility.Visible : Visibility.Collapsed;
+        ScanCountdownOverlay.Visibility = showScanOverlay ? Visibility.Visible : Visibility.Collapsed;
         var showImageArea = hasSelectedArticle &&
-            (_currentImageLoaded || _scanCountdownActive || _mediaItems.Count > 0);
+            (_currentImageLoaded || showScanOverlay || _mediaItems.Count > 0);
         var showArticleText = hasSelectedArticle &&
             _settings.ShowArticleText && _currentArticle?.HasRedundantBodyAudio != true;
         ArticleImagePanel.Visibility = showImageArea ? Visibility.Visible : Visibility.Collapsed;
@@ -3658,6 +3669,7 @@ public partial class MainWindow : Window
             AudioPlayer.Play();
             _positionTimer.Start();
             _isPlaying = true;
+            UpdateArticleMediaLayout();
             MarkOnStart();
             return;
         }
@@ -3747,6 +3759,7 @@ public partial class MainWindow : Window
         }
         _isPlaying = false;
         _positionTimer.Stop();
+        UpdateArticleMediaLayout();
         StatusText.Text = "Paused.";
         UpdateSystemMediaTransportControls();
         if (restoreMuteAfterPlayback)
@@ -3860,6 +3873,7 @@ public partial class MainWindow : Window
         _playbackStarted = true;
         _library.RecordListened(_currentArticle);
         _positionTimer.Start();
+        UpdateArticleMediaLayout();
         UpdateSystemMediaTransportControls();
         if (AudioPlayer.NaturalDuration.HasTimeSpan)
         {
