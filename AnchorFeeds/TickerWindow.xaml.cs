@@ -28,6 +28,7 @@ public partial class TickerWindow : Window
     private const int VisibleArticles = 4;
     private const double HeightStep = 8;
     private const double DragThreshold = 5;
+    private const double InitialScrollSpeedMultiplier = 4;
 
     private bool _dragPending;
     private bool _movePending;
@@ -68,6 +69,8 @@ public partial class TickerWindow : Window
     private TimeSpan _lastTick;
     private double _offset;
     private double _speed = 60;
+    private bool _initialArticleEntryPending = true;
+    private bool _initialArticleEntryActive;
     private bool _hovering;
     private bool _rendering;
     private double _thumbnailSize = 36;
@@ -328,7 +331,13 @@ public partial class TickerWindow : Window
         }
 
         ItemsPanel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        if (_offset == 0)
+        if (_initialArticleEntryPending && articles.Count > 0 && _itemWidth <= ViewWidth)
+        {
+            _offset = ViewWidth;
+            _initialArticleEntryPending = false;
+            _initialArticleEntryActive = true;
+        }
+        else if (_offset == 0)
         {
             _offset = ViewWidth;
         }
@@ -576,6 +585,11 @@ public partial class TickerWindow : Window
     private void ScanVisibleItems(bool announce)
     {
         var viewWidth = ViewWidth;
+        if (_initialArticleEntryActive && _offset >= 0 && _offset + _itemWidth <= viewWidth)
+        {
+            _initialArticleEntryActive = false;
+        }
+
         var newlyVisible = false;
         for (var i = 0; i < _articles.Count; i++)
         {
@@ -912,7 +926,20 @@ public partial class TickerWindow : Window
             return;
         }
 
-        _offset -= _speed * Math.Min(delta, 0.1);
+        var speed = _initialArticleEntryActive
+            ? _speed * InitialScrollSpeedMultiplier
+            : _speed;
+        var distance = speed * Math.Min(delta, 0.1);
+        if (_initialArticleEntryActive)
+        {
+            var fullyVisibleOffset = ViewWidth - _itemWidth;
+            if (_offset > fullyVisibleOffset && _offset - distance < fullyVisibleOffset)
+            {
+                distance = _offset - fullyVisibleOffset;
+            }
+        }
+
+        _offset -= distance;
         if (_offset + panelWidth < 0)
         {
             _offset = ViewWidth;
