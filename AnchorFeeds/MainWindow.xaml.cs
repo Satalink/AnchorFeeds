@@ -4756,10 +4756,10 @@ public partial class MainWindow : Window
         }
 
         var articles = GetTickerArticles();
-        if (articles.Count == 0)
+        if (articles.Count == 0 && _settings.Ticker.AutoHide)
         {
-            _tickerWindow?.SetArticles(articles);
             _tickerWindow?.Hide();
+            _tickerWindow?.SetArticles(articles);
             return;
         }
 

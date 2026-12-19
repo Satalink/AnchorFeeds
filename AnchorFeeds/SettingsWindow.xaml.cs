@@ -86,6 +86,7 @@ public partial class SettingsWindow : Window
         var ticker = settings.Ticker;
         TickerWhenMinimizedCheckBox.IsChecked = ticker.ShowWhenMinimized;
         TickerWhenClosedToTrayCheckBox.IsChecked = ticker.ShowWhenClosedToTray;
+        TickerAutoHideCheckBox.IsChecked = ticker.AutoHide;
         TickerMarkReadCheckBox.IsChecked = ticker.MarkReadWhenTitleRead;
         TickerClickActionComboBox.SelectedItem = TickerClickActionComboBox.Items
             .Cast<ComboBoxItem>()
@@ -604,6 +605,7 @@ public partial class SettingsWindow : Window
                 {
                     ShowWhenMinimized = TickerWhenMinimizedCheckBox.IsChecked.GetValueOrDefault(),
                     ShowWhenClosedToTray = TickerWhenClosedToTrayCheckBox.IsChecked.GetValueOrDefault(),
+                    AutoHide = TickerAutoHideCheckBox.IsChecked.GetValueOrDefault(),
                     MarkReadWhenTitleRead = TickerMarkReadCheckBox.IsChecked.GetValueOrDefault(),
                     ClickAction = tickerClickAction,
                     RightClickAction = tickerRightClickAction,

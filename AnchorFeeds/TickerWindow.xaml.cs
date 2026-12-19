@@ -296,6 +296,20 @@ public partial class TickerWindow : Window
 
     public void SetArticles(IReadOnlyList<ArticleAudio> articles)
     {
+        if (!IsVisible || articles.Count == 0)
+        {
+            if (articles.Count == 0)
+            {
+                StopAllAudio();
+            }
+            _announced.Clear();
+            _offset = 0;
+            _initialArticleEntryPending = true;
+            _initialArticleEntryActive = false;
+            RebuildItems(articles);
+            return;
+        }
+
         // A running rotation is left untouched; changes apply when it wraps around.
         if (_articles.Count == 0 || ItemsPanel.Children.Count == 0)
         {

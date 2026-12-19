@@ -23,6 +23,9 @@ public sealed class TickerSettings
     [YamlMember(Alias = "show_when_closed_to_tray")]
     public bool ShowWhenClosedToTray { get; set; }
 
+    [YamlMember(Alias = "auto_hide")]
+    public bool AutoHide { get; set; }
+
     [YamlMember(Alias = "position")]
     public string Position { get; set; } = BottomPosition;
 
