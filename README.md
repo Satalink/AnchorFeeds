@@ -115,13 +115,13 @@ The pane beside the Feed Library filters by one or more sources and categories. 
 
 ### Desktop ticker
 
-In **Settings > Ticker**, enable the ticker for a minimized window, when closed to the notification area, or both. Closing to the tray also requires **Close to tray** under General. The ticker shows up to 40 recent unread headlines. **Autohide** is off by default, so the ticker stays visible when no unread headlines remain; turn it on to hide the ticker after the last read headline scrolls offscreen, until an unread headline becomes available.
+In **Settings > Ticker**, enable the ticker for a minimized window, when closed to the notification area, or both. Closing to the tray also requires **Close to tray** under General. The ticker shows up to 40 recent unread headlines. **Autohide** is off by default, so the ticker stays visible when no unread headlines remain; turn it on to slide the ticker away after the last read headline scrolls offscreen, until an unread headline becomes available.
 
 - **Move and resize:** drag the control panel at the right up or down to snap the ticker to the nearest desktop edge. Drag the thin edge facing the desktop to change its height. Position and height are saved.
 - **Ticker controls:** pause/resume scrolling, close the ticker, cycle through five scroll speeds, or mute/unmute title narration. Closing the ticker hides it until the main window is restored.
 - When a new headline arrives and there is room after the current rotation, scrolling pauses briefly while it slides in from the right.
 - **Headlines:** hover to pause scrolling, or drag horizontally to browse. Each headline has buttons to play its body audio, mark it read, or delete it. Left and right clicks can each be configured to open the article in the app or browser, play its body in the app or ticker, or mark it read.
-- **Options:** adjust the font, height, speed and position in Ticker settings. You can also mark articles read when their titles finish playing and choose a Windows notification or sound for new favorite articles while the ticker is active.
+- **Options:** adjust the font, height, speed and position in Ticker settings. You can also mark articles read when their titles finish playing and choose a notification for new favorite articles. Windows notifications appear only when the ticker is inactive; sounds play while the ticker is active and audio is unmuted.
 
 ### Hot keys
 

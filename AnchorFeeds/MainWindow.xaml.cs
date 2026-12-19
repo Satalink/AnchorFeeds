@@ -746,7 +746,7 @@ public partial class MainWindow : Window
                 var isNewArticle = !_library.Items.Any(existing =>
                     existing.FilePath.Equals(article.FilePath, StringComparison.OrdinalIgnoreCase));
                 _library.AddOrUpdate(article);
-                if (isNewArticle && article.IsFavoriteCategory && ShouldShowTicker())
+                if (isNewArticle && article.IsFavoriteCategory)
                 {
                     NotifyFavoriteArticle(article);
                 }
@@ -4835,8 +4835,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            _tickerWindow?.Hide();
-            _tickerWindow?.SetArticles(articles);
+            _tickerWindow?.StartAutoHide();
             return;
         }
 
@@ -5046,12 +5045,18 @@ public partial class MainWindow : Window
     private void NotifyFavoriteArticle(ArticleAudio article)
     {
         var ticker = _settings.Ticker;
-        _notificationArticle = article;
         if (ticker.FavoritesNotification == TickerSettings.NotifyWindows)
         {
+            if (_tickerWindow?.IsVisible == true || ShouldShowTicker())
+            {
+                return;
+            }
+
+            _notificationArticle = article;
             _trayIconService?.ShowNotification($"Favorite: {article.FeedDisplayName}", article.Title);
         }
-        else if (ticker.FavoritesNotification == TickerSettings.NotifySound && !AudioMuteService.IsMuted)
+        else if (ticker.FavoritesNotification == TickerSettings.NotifySound &&
+                 ShouldShowTicker() && !AudioMuteService.IsMuted)
         {
             if (!string.IsNullOrWhiteSpace(ticker.FavoritesSoundPath) && File.Exists(ticker.FavoritesSoundPath))
             {

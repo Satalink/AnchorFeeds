@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using AnchorFeeds.Models;
 
@@ -30,6 +31,7 @@ public partial class TickerWindow : Window
     private const double DragThreshold = 5;
     private const double InitialScrollSpeedMultiplier = 4;
     private const double ArticleInsertionSpeed = 900;
+    private static readonly TimeSpan AutoHideDuration = TimeSpan.FromMilliseconds(180);
 
     private bool _dragPending;
     private bool _movePending;
@@ -81,6 +83,9 @@ public partial class TickerWindow : Window
     private double _thumbnailSize = 36;
     private double _itemWidth = 400;
     private bool _atTop;
+    private bool _autoHiding;
+    private double _autoHideOriginalHeight;
+    private double _autoHideOriginalTop;
     private bool _resizing;
     private double _resizeStartY;
     private double _resizeStartHeight;
@@ -100,6 +105,7 @@ public partial class TickerWindow : Window
             SetRendering(IsVisible);
             if (!IsVisible)
             {
+                CancelAutoHide();
                 _autoHideArticleIndex = -1;
                 StopAllAudio();
             }
@@ -269,6 +275,7 @@ public partial class TickerWindow : Window
 
     public void Configure(TickerSettings settings)
     {
+        CancelAutoHide();
         _atTop = settings.Position == TickerSettings.TopPosition;
         ApplyDockVisuals();
         _speed = settings.ScrollSpeed;
@@ -301,6 +308,62 @@ public partial class TickerWindow : Window
         Top = settings.Position == TickerSettings.TopPosition ? area.Top : area.Bottom - Height;
         _itemWidth = Math.Max(240, area.Width / VisibleArticles - ItemGap);
         BuildControls();
+    }
+
+    public void StartAutoHide()
+    {
+        if (_autoHiding)
+        {
+            return;
+        }
+
+        if (!IsVisible)
+        {
+            SetArticles([]);
+            return;
+        }
+
+        _autoHiding = true;
+        _autoHideOriginalHeight = Height;
+        _autoHideOriginalTop = Top;
+        TickerContent.Height = _autoHideOriginalHeight;
+        TickerContent.VerticalAlignment = _atTop ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+        var animation = new DoubleAnimation(_autoHideOriginalHeight, 0, AutoHideDuration)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        animation.Completed += (_, _) =>
+        {
+            if (_autoHiding)
+            {
+                Hide();
+                SetArticles([]);
+            }
+        };
+        if (!_atTop)
+        {
+            BeginAnimation(TopProperty, new DoubleAnimation(_autoHideOriginalTop, _autoHideOriginalTop + _autoHideOriginalHeight, AutoHideDuration)
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+            });
+        }
+        BeginAnimation(HeightProperty, animation);
+    }
+
+    private void CancelAutoHide()
+    {
+        if (!_autoHiding)
+        {
+            return;
+        }
+
+        _autoHiding = false;
+        BeginAnimation(HeightProperty, null);
+        BeginAnimation(TopProperty, null);
+        Height = _autoHideOriginalHeight;
+        Top = _autoHideOriginalTop;
+        TickerContent.ClearValue(HeightProperty);
+        TickerContent.ClearValue(VerticalAlignmentProperty);
     }
 
     private double ViewWidth => TickerCanvas.ActualWidth > 0 ? TickerCanvas.ActualWidth : Math.Max(0, Width - Height);
@@ -1098,6 +1161,7 @@ public partial class TickerWindow : Window
             _offset + _autoHideArticleIndex * (_itemWidth + ItemGap) + _itemWidth <= 0)
         {
             _autoHideArticleIndex = -1;
+            Canvas.SetLeft(ItemsPanel, _offset);
             AutoHideReady?.Invoke();
             return;
         }
@@ -1125,6 +1189,7 @@ public partial class TickerWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        CancelAutoHide();
         SetRendering(false);
         StopAllAudio();
         base.OnClosed(e);

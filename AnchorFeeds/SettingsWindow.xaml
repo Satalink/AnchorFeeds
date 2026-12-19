@@ -359,124 +359,6 @@
                     </ScrollViewer>
                 </TabItem>
 
-                <TabItem Header="Ticker">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <Grid Margin="12,8,8,8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="Desktop headline ticker" FontWeight="SemiBold" />
-                        <TextBlock Text="Scrolls unread article titles along the desktop edge. Choose what clicking a ticker item does below."
-                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,6" />
-                        <CheckBox x:Name="TickerWhenMinimizedCheckBox" Content="Show ticker when the application is minimized"
-                                  Margin="0,4" />
-                        <CheckBox x:Name="TickerWhenClosedToTrayCheckBox" Content="Show ticker when the application is closed to tray"
-                                  Margin="0,4" />
-                        <TextBlock Text="Closing to tray requires 'Close to tray' under General." 
-                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                        <CheckBox x:Name="TickerMarkReadCheckBox" Content="Mark an article as read when its title is read aloud"
-                                  Margin="0,4" />
-                        <CheckBox x:Name="TickerAutoHideCheckBox" Content="Autohide when all articles are read"
-                                  ToolTip="Hide the ticker after the last read headline scrolls offscreen, and show it again when an unread headline becomes available."
-                                  Margin="0,4" />
-                        <TextBlock Text="Left click action" FontWeight="SemiBold" Margin="0,12,0,0" />
-                        <ComboBox x:Name="TickerClickActionComboBox" Margin="0,4,0,4">
-                            <ComboBoxItem Content="Open article in app" Tag="open_article" />
-                            <ComboBoxItem Content="Open article source in browser" Tag="open_source_in_browser" />
-                            <ComboBoxItem Content="Play body audio in app" Tag="play_body_audio" />
-                            <ComboBoxItem Content="Play body audio in ticker" Tag="play_body_audio_in_ticker" />
-                            <ComboBoxItem Content="Mark as read" Tag="mark_as_read" />
-                        </ComboBox>
-                        <TextBlock Text="Right click action" FontWeight="SemiBold" Margin="0,12,0,0" />
-                        <ComboBox x:Name="TickerRightClickActionComboBox" Margin="0,4,0,4">
-                            <ComboBoxItem Content="Open article in app" Tag="open_article" />
-                            <ComboBoxItem Content="Open article source in browser" Tag="open_source_in_browser" />
-                            <ComboBoxItem Content="Play body audio in app" Tag="play_body_audio" />
-                            <ComboBoxItem Content="Play body audio in ticker" Tag="play_body_audio_in_ticker" />
-                            <ComboBoxItem Content="Mark as read" Tag="mark_as_read" />
-                        </ComboBox>
-                        <TextBlock Text="Ticker playback pauses scrolling and temporarily unmutes the ticker if needed."
-                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                        <TextBlock Text="Favorites notification" FontWeight="SemiBold" Margin="0,12,0,0" />
-                        <ComboBox x:Name="TickerNotificationComboBox" Margin="0,4,0,4"
-                                  SelectionChanged="TickerNotificationComboBox_SelectionChanged">
-                            <ComboBoxItem Content="None" Tag="none" />
-                            <ComboBoxItem Content="Windows notification" Tag="windows" />
-                            <ComboBoxItem Content="Sound" Tag="sound" />
-                        </ComboBox>
-                        <TextBlock Text="Shown when a new favorite article arrives while the ticker is active. Sound is not played while audio is muted."
-                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                        <StackPanel x:Name="TickerSoundPanel" Margin="0,8,0,0">
-                            <TextBlock Text="Notification sound" FontWeight="SemiBold" />
-                            <DockPanel Margin="0,4,0,4" LastChildFill="True">
-                                <Button DockPanel.Dock="Right" Content="Browse..." Padding="10,4" Margin="8,0,0,0"
-                                        Click="BrowseTickerSoundButton_Click" />
-                                <Button DockPanel.Dock="Right" Content="Default" Padding="10,4" Margin="8,0,0,0"
-                                        Click="ClearTickerSoundButton_Click" />
-                                <TextBox x:Name="TickerSoundPathTextBox" IsReadOnly="True"
-                                         AutomationProperties.Name="Notification sound file"
-                                         VerticalContentAlignment="Center" />
-                            </DockPanel>
-                            <TextBlock Text="Select a .wav or .mp3 file, or use Default for the Windows notification sound."
-                                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                        <TextBlock Text="Appearance" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
-                        <TextBlock Text="Position" FontWeight="SemiBold" />
-                        <ComboBox x:Name="TickerPositionComboBox" Margin="0,4,0,4">
-                            <ComboBoxItem Content="Top of desktop" Tag="top" />
-                            <ComboBoxItem Content="Bottom of desktop" Tag="bottom" />
-                        </ComboBox>
-                        <TextBlock Text="Font family" FontWeight="SemiBold" Margin="0,12,0,0" />
-                        <ComboBox x:Name="TickerFontFamilyComboBox" IsEditable="True" Margin="0,4,0,4">
-                            <ComboBoxItem Content="Segoe UI" />
-                            <ComboBoxItem Content="Arial" />
-                            <ComboBoxItem Content="Calibri" />
-                            <ComboBoxItem Content="Consolas" />
-                            <ComboBoxItem Content="Georgia" />
-                            <ComboBoxItem Content="Tahoma" />
-                            <ComboBoxItem Content="Times New Roman" />
-                            <ComboBoxItem Content="Verdana" />
-                        </ComboBox>
-                        <TextBlock Text="Font size" FontWeight="SemiBold" Margin="0,8,0,0" />
-                        <ComboBox x:Name="TickerFontSizeComboBox" IsEditable="True" Margin="0,4,0,4">
-                            <ComboBoxItem Content="10" />
-                            <ComboBoxItem Content="12" />
-                            <ComboBoxItem Content="14" />
-                            <ComboBoxItem Content="16" />
-                            <ComboBoxItem Content="18" />
-                            <ComboBoxItem Content="20" />
-                            <ComboBoxItem Content="24" />
-                            <ComboBoxItem Content="28" />
-                        </ComboBox>
-                        <TextBlock Text="Ticker height" FontWeight="SemiBold" Margin="0,8,0,0" />
-                        <ComboBox x:Name="TickerHeightComboBox" IsEditable="True" Margin="0,4,0,4">
-                            <ComboBoxItem Content="48" />
-                            <ComboBoxItem Content="56" />
-                            <ComboBoxItem Content="64" />
-                            <ComboBoxItem Content="80" />
-                            <ComboBoxItem Content="96" />
-                            <ComboBoxItem Content="120" />
-                            <ComboBoxItem Content="160" />
-                        </ComboBox>
-                        <TextBlock Text="Height in pixels (48-200). Thumbnails scale with the height."
-                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                        <TextBlock Text="Scroll speed" FontWeight="SemiBold" Margin="0,8,0,0" />
-                        <ComboBox x:Name="TickerScrollSpeedComboBox" Margin="0,4,0,4">
-                            <ComboBoxItem Content="Very slow" Tag="25" />
-                            <ComboBoxItem Content="Slow" Tag="40" />
-                            <ComboBoxItem Content="Medium" Tag="60" />
-                            <ComboBoxItem Content="Fast" Tag="100" />
-                            <ComboBoxItem Content="Very fast" Tag="160" />
-                        </ComboBox>
-                    </StackPanel>
-                    </Grid>
-                    </ScrollViewer>
-                </TabItem>
-
                 <TabItem x:Name="FeedsTab" Header="Feeds">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="12,8,8,4">
@@ -796,6 +678,124 @@
                                   MediaFailed="VoiceSamplePlayer_MediaFailed" />
                   </StackPanel>
                   </Grid>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="Ticker">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="12,8,8,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Desktop headline ticker" FontWeight="SemiBold" />
+                        <TextBlock Text="Scrolls unread article titles along the desktop edge. Choose what clicking a ticker item does below."
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,6" />
+                        <CheckBox x:Name="TickerWhenMinimizedCheckBox" Content="Show ticker when the application is minimized"
+                                  Margin="0,4" />
+                        <CheckBox x:Name="TickerWhenClosedToTrayCheckBox" Content="Show ticker when the application is closed to tray"
+                                  Margin="0,4" />
+                        <TextBlock Text="Closing to tray requires 'Close to tray' under General."
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <CheckBox x:Name="TickerMarkReadCheckBox" Content="Mark an article as read when its title is read aloud"
+                                  Margin="0,4" />
+                        <CheckBox x:Name="TickerAutoHideCheckBox" Content="Autohide when all articles are read"
+                                  ToolTip="Hide the ticker after the last read headline scrolls offscreen, and show it again when an unread headline becomes available."
+                                  Margin="0,4" />
+                        <TextBlock Text="Left click action" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <ComboBox x:Name="TickerClickActionComboBox" Margin="0,4,0,4">
+                            <ComboBoxItem Content="Open article in app" Tag="open_article" />
+                            <ComboBoxItem Content="Open article source in browser" Tag="open_source_in_browser" />
+                            <ComboBoxItem Content="Play body audio in app" Tag="play_body_audio" />
+                            <ComboBoxItem Content="Play body audio in ticker" Tag="play_body_audio_in_ticker" />
+                            <ComboBoxItem Content="Mark as read" Tag="mark_as_read" />
+                        </ComboBox>
+                        <TextBlock Text="Right click action" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <ComboBox x:Name="TickerRightClickActionComboBox" Margin="0,4,0,4">
+                            <ComboBoxItem Content="Open article in app" Tag="open_article" />
+                            <ComboBoxItem Content="Open article source in browser" Tag="open_source_in_browser" />
+                            <ComboBoxItem Content="Play body audio in app" Tag="play_body_audio" />
+                            <ComboBoxItem Content="Play body audio in ticker" Tag="play_body_audio_in_ticker" />
+                            <ComboBoxItem Content="Mark as read" Tag="mark_as_read" />
+                        </ComboBox>
+                        <TextBlock Text="Ticker playback pauses scrolling and temporarily unmutes the ticker if needed."
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="Favorites notification" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <ComboBox x:Name="TickerNotificationComboBox" Margin="0,4,0,4"
+                                  SelectionChanged="TickerNotificationComboBox_SelectionChanged">
+                            <ComboBoxItem Content="None" Tag="none" />
+                            <ComboBoxItem Content="Windows notification" Tag="windows" />
+                            <ComboBoxItem Content="Sound" Tag="sound" />
+                        </ComboBox>
+                        <TextBlock Text="Windows notifications appear when the ticker is inactive. Sound plays only while the ticker is active and audio is not muted."
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <StackPanel x:Name="TickerSoundPanel" Margin="0,8,0,0">
+                            <TextBlock Text="Notification sound" FontWeight="SemiBold" />
+                            <DockPanel Margin="0,4,0,4" LastChildFill="True">
+                                <Button DockPanel.Dock="Right" Content="Browse..." Padding="10,4" Margin="8,0,0,0"
+                                        Click="BrowseTickerSoundButton_Click" />
+                                <Button DockPanel.Dock="Right" Content="Default" Padding="10,4" Margin="8,0,0,0"
+                                        Click="ClearTickerSoundButton_Click" />
+                                <TextBox x:Name="TickerSoundPathTextBox" IsReadOnly="True"
+                                         AutomationProperties.Name="Notification sound file"
+                                         VerticalContentAlignment="Center" />
+                            </DockPanel>
+                            <TextBlock Text="Select a .wav or .mp3 file, or use Default for the Windows notification sound."
+                                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                        <TextBlock Text="Appearance" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                        <TextBlock Text="Position" FontWeight="SemiBold" />
+                        <ComboBox x:Name="TickerPositionComboBox" Margin="0,4,0,4">
+                            <ComboBoxItem Content="Top of desktop" Tag="top" />
+                            <ComboBoxItem Content="Bottom of desktop" Tag="bottom" />
+                        </ComboBox>
+                        <TextBlock Text="Font family" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <ComboBox x:Name="TickerFontFamilyComboBox" IsEditable="True" Margin="0,4,0,4">
+                            <ComboBoxItem Content="Segoe UI" />
+                            <ComboBoxItem Content="Arial" />
+                            <ComboBoxItem Content="Calibri" />
+                            <ComboBoxItem Content="Consolas" />
+                            <ComboBoxItem Content="Georgia" />
+                            <ComboBoxItem Content="Tahoma" />
+                            <ComboBoxItem Content="Times New Roman" />
+                            <ComboBoxItem Content="Verdana" />
+                        </ComboBox>
+                        <TextBlock Text="Font size" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        <ComboBox x:Name="TickerFontSizeComboBox" IsEditable="True" Margin="0,4,0,4">
+                            <ComboBoxItem Content="10" />
+                            <ComboBoxItem Content="12" />
+                            <ComboBoxItem Content="14" />
+                            <ComboBoxItem Content="16" />
+                            <ComboBoxItem Content="18" />
+                            <ComboBoxItem Content="20" />
+                            <ComboBoxItem Content="24" />
+                            <ComboBoxItem Content="28" />
+                        </ComboBox>
+                        <TextBlock Text="Ticker height" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        <ComboBox x:Name="TickerHeightComboBox" IsEditable="True" Margin="0,4,0,4">
+                            <ComboBoxItem Content="48" />
+                            <ComboBoxItem Content="56" />
+                            <ComboBoxItem Content="64" />
+                            <ComboBoxItem Content="80" />
+                            <ComboBoxItem Content="96" />
+                            <ComboBoxItem Content="120" />
+                            <ComboBoxItem Content="160" />
+                        </ComboBox>
+                        <TextBlock Text="Height in pixels (48-200). Thumbnails scale with the height."
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="Scroll speed" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        <ComboBox x:Name="TickerScrollSpeedComboBox" Margin="0,4,0,4">
+                            <ComboBoxItem Content="Very slow" Tag="25" />
+                            <ComboBoxItem Content="Slow" Tag="40" />
+                            <ComboBoxItem Content="Medium" Tag="60" />
+                            <ComboBoxItem Content="Fast" Tag="100" />
+                            <ComboBoxItem Content="Very fast" Tag="160" />
+                        </ComboBox>
+                    </StackPanel>
+                    </Grid>
                     </ScrollViewer>
                 </TabItem>
 

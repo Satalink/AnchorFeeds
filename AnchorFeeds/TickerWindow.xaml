@@ -9,7 +9,7 @@
         Topmost="True"
         Focusable="False"
         Background="#E6101418">
-    <Grid ClipToBounds="True">
+    <Grid x:Name="TickerContent" ClipToBounds="True">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
