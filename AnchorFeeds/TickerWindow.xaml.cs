@@ -52,6 +52,7 @@ public partial class TickerWindow : Window
     private readonly Dictionary<ArticleAudio, Border> _itemHighlights = [];
     private readonly Dictionary<ArticleAudio, Border> _itemDimmers = [];
     private IReadOnlyList<ArticleAudio>? _pendingArticles;
+    private int _autoHideArticleIndex = -1;
     private bool _markReadOnTitle;
     private string _clickAction = TickerSettings.ClickPlayBodyAudio;
     private string _rightClickAction = TickerSettings.ClickPlayBodyAudio;
@@ -95,6 +96,7 @@ public partial class TickerWindow : Window
             SetRendering(IsVisible);
             if (!IsVisible)
             {
+                _autoHideArticleIndex = -1;
                 StopAllAudio();
             }
         };
@@ -119,6 +121,8 @@ public partial class TickerWindow : Window
     }
 
     public event Action? CloseRequested;
+
+    public event Action? AutoHideReady;
 
     public event Action<ArticleAudio, string>? ArticleClicked;
 
@@ -296,6 +300,7 @@ public partial class TickerWindow : Window
 
     public void SetArticles(IReadOnlyList<ArticleAudio> articles)
     {
+        _autoHideArticleIndex = -1;
         if (!IsVisible || articles.Count == 0)
         {
             if (articles.Count == 0)
@@ -318,6 +323,37 @@ public partial class TickerWindow : Window
         }
 
         _pendingArticles = articles;
+    }
+
+    public bool DeferAutoHideUntilScrolled(ArticleAudio? article)
+    {
+        if (_autoHideArticleIndex >= 0)
+        {
+            return true;
+        }
+
+        if (!IsVisible || article is null)
+        {
+            return false;
+        }
+
+        var index = -1;
+        for (var i = 0; i < _articles.Count; i++)
+        {
+            if (ReferenceEquals(_articles[i], article))
+            {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0 || _offset + index * (_itemWidth + ItemGap) + _itemWidth <= 0)
+        {
+            return false;
+        }
+
+        _autoHideArticleIndex = index;
+        _titleQueue.Clear();
+        return true;
     }
 
     private void RebuildItems(IReadOnlyList<ArticleAudio> articles)
@@ -569,7 +605,7 @@ public partial class TickerWindow : Window
 
     private void PlayNextTitle()
     {
-        if (_muted || _titlePlaying || _bodyArticle is not null)
+        if (_muted || _titlePlaying || _bodyArticle is not null || _autoHideArticleIndex >= 0)
         {
             return;
         }
@@ -616,14 +652,14 @@ public partial class TickerWindow : Window
             if (left >= 0 && _announced.Add(_articles[i]))
             {
                 newlyVisible = true;
-                if (announce)
+                if (announce && _autoHideArticleIndex < 0)
                 {
                     _titleQueue.Enqueue(_articles[i]);
                 }
             }
         }
 
-        if (announce)
+        if (announce && _autoHideArticleIndex < 0)
         {
             PlayNextTitle();
         }
@@ -954,6 +990,13 @@ public partial class TickerWindow : Window
         }
 
         _offset -= distance;
+        if (_autoHideArticleIndex >= 0 &&
+            _offset + _autoHideArticleIndex * (_itemWidth + ItemGap) + _itemWidth <= 0)
+        {
+            _autoHideArticleIndex = -1;
+            AutoHideReady?.Invoke();
+            return;
+        }
         if (_offset + panelWidth < 0)
         {
             _offset = ViewWidth;

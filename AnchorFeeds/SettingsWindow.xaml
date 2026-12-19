@@ -377,7 +377,7 @@
                         <TextBlock Text="Closing to tray requires 'Close to tray' under General." 
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                         <CheckBox x:Name="TickerAutoHideCheckBox" Content="Autohide when all articles are read"
-                                  ToolTip="Hide the ticker when there are no unread headlines, and show it again when one becomes available."
+                                  ToolTip="Hide the ticker after the last read headline scrolls offscreen, and show it again when an unread headline becomes available."
                                   Margin="0,4" />
                         <CheckBox x:Name="TickerMarkReadCheckBox" Content="Mark an article as read when its title is read aloud"
                                   Margin="0,4" />

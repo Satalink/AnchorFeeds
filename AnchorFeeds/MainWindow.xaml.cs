@@ -4477,13 +4477,13 @@ public partial class MainWindow : Window
         RefreshTickerArticles();
     }
 
-    private void UpdateLibraryCounts()
+    private void UpdateLibraryCounts(ArticleAudio? lastReadArticle = null)
     {
         var totalCount = _library.Items.Count;
         var unreadCount = _library.Items.Count(article => !article.IsPlayed);
         LibraryCountsText.Text = $"({unreadCount} / {totalCount})";
         _trayIconService?.SetUnreadCount(unreadCount);
-        RefreshTickerArticles();
+        RefreshTickerArticles(lastReadArticle);
     }
 
     private void UpdateUnreadTrayIndicator()
@@ -4545,7 +4545,12 @@ public partial class MainWindow : Window
         {
             if (!_batchingScrolledReadUpdates)
             {
-                UpdateLibraryCounts();
+                UpdateLibraryCounts(sender is ArticleAudio { IsPlayed: true } read ? read : null);
+            }
+            else if (sender is ArticleAudio { IsPlayed: true } read &&
+                     !_library.Items.Any(article => !article.IsPlayed && !string.IsNullOrWhiteSpace(article.Title)))
+            {
+                RefreshTickerArticles(read);
             }
             if (ReferenceEquals(sender, _currentArticle))
             {
@@ -4747,7 +4752,7 @@ public partial class MainWindow : Window
             .Take(40)
             .ToList();
 
-    private void UpdateTickerVisibility()
+    private void UpdateTickerVisibility(ArticleAudio? lastReadArticle = null)
     {
         if (!ShouldShowTicker())
         {
@@ -4758,6 +4763,11 @@ public partial class MainWindow : Window
         var articles = GetTickerArticles();
         if (articles.Count == 0 && _settings.Ticker.AutoHide)
         {
+            if (_tickerWindow?.DeferAutoHideUntilScrolled(lastReadArticle) == true)
+            {
+                return;
+            }
+
             _tickerWindow?.Hide();
             _tickerWindow?.SetArticles(articles);
             return;
@@ -4774,6 +4784,7 @@ public partial class MainWindow : Window
                 _ = HandleMissingAudioAsync(article);
             };
             _tickerWindow.TitleRead += article => DismissArticleFromTicker(article, false);
+            _tickerWindow.AutoHideReady += () => UpdateTickerVisibility();
             _tickerWindow.PositionChanged += position =>
             {
                 try
@@ -4825,14 +4836,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RefreshTickerArticles()
+    private void RefreshTickerArticles(ArticleAudio? lastReadArticle = null)
     {
         if (_library is null || (_tickerWindow?.IsVisible != true && !ShouldShowTicker()))
         {
             return;
         }
 
-        UpdateTickerVisibility();
+        UpdateTickerVisibility(lastReadArticle);
     }
 
     private void OpenArticleFromTicker(ArticleAudio article, string action)
