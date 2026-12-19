@@ -205,7 +205,7 @@
                             <ComboBoxItem Content="12 hours" />
                             <ComboBoxItem Content="1 day" />
                         </ComboBox>
-                        <TextBlock Text="Manual only disables scheduled updates for feeds that use the global interval. Per-feed interval overrides remain scheduled."
+                        <TextBlock Text="Manual only disables scheduled updates for feeds that use the global interval. Per-feed overrides remain scheduled. After a manual update or interval change, the next check may be delayed by up to one extra interval to spread out feeds."
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     </Grid>

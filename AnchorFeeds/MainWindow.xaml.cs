@@ -767,11 +767,9 @@ public partial class MainWindow : Window
                     _ = LoadArticleImageAsync(_currentArticle);
                 }
             });
-            var result = await _generator.GenerateAsync(
-                progress,
-                generatedArticles,
-                _feedUpdateCancellation.Token,
-                automatic: automatic);
+            var result = automatic
+                ? await _generator.GenerateDueFeedsAsync(progress, generatedArticles, _feedUpdateCancellation.Token)
+                : await _generator.GenerateAsync(progress, generatedArticles, _feedUpdateCancellation.Token);
             _lastAutomaticUpdateFailure = null;
             _library.Refresh();
             ApplyFavoriteCategoryFlags();
@@ -901,9 +899,23 @@ public partial class MainWindow : Window
         }
 
         var now = DateTimeOffset.UtcNow;
-        if ((_lastAutomaticUpdateFailure is { } failedAt && now - failedAt < _feedUpdateRetryInterval) ||
-            !_generator.HasDueFeeds(now))
+        if (_lastAutomaticUpdateFailure is { } failedAt && now - failedAt < _feedUpdateRetryInterval)
         {
+            return;
+        }
+
+        try
+        {
+            if (!_generator.HasDueFeeds(now))
+            {
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _lastAutomaticUpdateFailure = now;
+            DiagnosticLog.Exception("Could not schedule feed updates", ex);
+            StatusText.Text = $"Could not schedule feed updates: {ex.Message}";
             return;
         }
 
@@ -1071,7 +1083,8 @@ public partial class MainWindow : Window
             UpdateScanModeButton();
             _library = new AudioLibraryService(_settings, AppContext.BaseDirectory, _feedCategoryPreferences);
             _library.Refresh();
-            _generator = new NewsGenerationService(_settings, AppContext.BaseDirectory, _feedCategoryPreferences);
+            _generator = new NewsGenerationService(
+                _settings, AppContext.BaseDirectory, _feedCategoryPreferences, _generator.FeedUpdateState);
             ConfigureFeedUpdateTimer();
             ArticleList.ItemsSource = _library.Items;
             HookLibraryCounts();

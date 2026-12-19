@@ -13,6 +13,7 @@ public sealed class FeedUpdateStateService
 
     private readonly Dictionary<string, FeedCursor> _feeds = new(StringComparer.OrdinalIgnoreCase);
     private readonly string _statePath;
+    private readonly object _sync = new();
 
     public FeedUpdateStateService(IEnumerable<FeedConfiguration> feeds)
     {
@@ -22,29 +23,111 @@ public sealed class FeedUpdateStateService
         Directory.CreateDirectory(stateDirectory);
         _statePath = Path.Combine(stateDirectory, "feed-update-state.json");
         Load();
+        EnsureFeeds(feeds);
+    }
 
-        var hasChanges = false;
-        var configuredFeeds = feeds.ToList();
-        foreach (var feed in configuredFeeds)
+    public void EnsureFeeds(IEnumerable<FeedConfiguration> feeds)
+    {
+        lock (_sync)
         {
-            if (_feeds.ContainsKey(feed.Url))
+            var hasChanges = false;
+            var configuredFeeds = feeds.ToList();
+            foreach (var feed in configuredFeeds)
             {
-                continue;
+                if (_feeds.ContainsKey(feed.Url))
+                {
+                    continue;
+                }
+
+                var cursor = SeedFromLibraryState(feed, configuredFeeds);
+                _feeds[feed.Url] = cursor;
+                hasChanges = true;
             }
 
-            var cursor = SeedFromLibraryState(feed, configuredFeeds);
-            _feeds[feed.Url] = cursor;
-            hasChanges = true;
+            if (hasChanges)
+            {
+                Save();
+            }
         }
+    }
 
-        if (hasChanges)
+    public DateTimeOffset GetNextUpdateAt(string feedUrl, TimeSpan interval, DateTimeOffset now)
+    {
+        lock (_sync)
         {
+            var cursor = GetCursor(feedUrl);
+            if (cursor.NextUpdateAt is { } next && cursor.ScheduledIntervalTicks == interval.Ticks)
+            {
+                return next;
+            }
+
+            var lastAttempt = cursor.LastAttemptAt is { } attempt &&
+                              (cursor.LastCheckedAt is not { } lastCheck || attempt >= lastCheck)
+                ? attempt
+                : cursor.LastCheckedAt;
+            var earliest = lastAttempt is { } last ? last + interval : now;
+            if (earliest < now)
+            {
+                earliest = now;
+            }
+
+            cursor.NextUpdateAt = earliest + RandomOffset(interval);
+            cursor.ScheduledIntervalTicks = interval.Ticks;
+            cursor.OverdueSpreadApplied = false;
+            Save();
+            return cursor.NextUpdateAt.Value;
+        }
+    }
+
+    public void SpreadOverdueUpdates(IEnumerable<FeedConfiguration> feeds, TimeSpan? globalPeriod, DateTimeOffset now)
+    {
+        lock (_sync)
+        {
+            var changed = false;
+            foreach (var feed in feeds)
+            {
+                var interval = feed.GetEffectiveUpdatePeriod(globalPeriod);
+                if (!feed.Enabled || interval is not { } period ||
+                    !_feeds.TryGetValue(feed.Url, out var cursor) ||
+                    cursor.ScheduledIntervalTicks != period.Ticks ||
+                    cursor.OverdueSpreadApplied ||
+                    cursor.NextUpdateAt is not { } next || next > now)
+                {
+                    continue;
+                }
+
+                var earliest = cursor.LastAttemptAt is { } last && last + period > now
+                    ? last + period
+                    : now;
+                cursor.NextUpdateAt = earliest + RandomOffset(period);
+                cursor.OverdueSpreadApplied = true;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                Save();
+            }
+        }
+    }
+
+    public void MarkFeedAttempt(string feedUrl, DateTimeOffset now, TimeSpan? interval, bool automatic)
+    {
+        lock (_sync)
+        {
+            var cursor = GetCursor(feedUrl);
+            cursor.LastAttemptAt = now;
+            cursor.OverdueSpreadApplied = false;
+            cursor.ScheduledIntervalTicks = interval?.Ticks;
+            cursor.NextUpdateAt = interval is { } period
+                ? now + period + (automatic ? TimeSpan.Zero : RandomOffset(period))
+                : null;
             Save();
         }
     }
 
-    public DateTimeOffset? GetLastCheckedAt(string feedUrl) =>
-        _feeds.TryGetValue(feedUrl, out var cursor) ? cursor.LastCheckedAt : null;
+    private static TimeSpan RandomOffset(TimeSpan interval) =>
+        TimeSpan.FromTicks((long)(Random.Shared.NextDouble() * interval.Ticks));
 
     public bool IsProcessed(
         string feedUrl,
@@ -52,21 +135,24 @@ public sealed class FeedUpdateStateService
         string articleUrl,
         string title)
     {
-        var cursor = GetCursor(feedUrl);
-        var itemKey = CreateItemKey(articleUrl, title);
-        if (publishedAt is not { } timestamp)
+        lock (_sync)
         {
-            return cursor.UndatedItemKeys.Contains(itemKey);
-        }
+            var cursor = GetCursor(feedUrl);
+            var itemKey = CreateItemKey(articleUrl, title);
+            if (publishedAt is not { } timestamp)
+            {
+                return cursor.UndatedItemKeys.Contains(itemKey);
+            }
 
-        if (cursor.LastItemTimestamp is not { } lastItemTimestamp)
-        {
-            return false;
-        }
+            if (cursor.LastItemTimestamp is not { } lastItemTimestamp)
+            {
+                return false;
+            }
 
-        var comparison = timestamp.CompareTo(lastItemTimestamp);
-        return comparison < 0 ||
-               (comparison == 0 && cursor.LatestTimestampItemKeys.Contains(itemKey));
+            var comparison = timestamp.CompareTo(lastItemTimestamp);
+            return comparison < 0 ||
+                   (comparison == 0 && cursor.LatestTimestampItemKeys.Contains(itemKey));
+        }
     }
 
     public void MarkItemProcessed(
@@ -75,31 +161,37 @@ public sealed class FeedUpdateStateService
         string articleUrl,
         string title)
     {
-        var cursor = GetCursor(feedUrl);
-        var itemKey = CreateItemKey(articleUrl, title);
-        if (publishedAt is not { } timestamp)
+        lock (_sync)
         {
-            cursor.UndatedItemKeys.Add(itemKey);
-        }
-        else if (cursor.LastItemTimestamp is not { } lastItemTimestamp ||
-                 timestamp > lastItemTimestamp)
-        {
-            cursor.LastItemTimestamp = timestamp;
-            cursor.LatestTimestampItemKeys.Clear();
-            cursor.LatestTimestampItemKeys.Add(itemKey);
-        }
-        else if (timestamp == lastItemTimestamp)
-        {
-            cursor.LatestTimestampItemKeys.Add(itemKey);
-        }
+            var cursor = GetCursor(feedUrl);
+            var itemKey = CreateItemKey(articleUrl, title);
+            if (publishedAt is not { } timestamp)
+            {
+                cursor.UndatedItemKeys.Add(itemKey);
+            }
+            else if (cursor.LastItemTimestamp is not { } lastItemTimestamp ||
+                     timestamp > lastItemTimestamp)
+            {
+                cursor.LastItemTimestamp = timestamp;
+                cursor.LatestTimestampItemKeys.Clear();
+                cursor.LatestTimestampItemKeys.Add(itemKey);
+            }
+            else if (timestamp == lastItemTimestamp)
+            {
+                cursor.LatestTimestampItemKeys.Add(itemKey);
+            }
 
-        Save();
+            Save();
+        }
     }
 
     public void MarkFeedChecked(string feedUrl)
     {
-        GetCursor(feedUrl).LastCheckedAt = DateTimeOffset.UtcNow;
-        Save();
+        lock (_sync)
+        {
+            GetCursor(feedUrl).LastCheckedAt = DateTimeOffset.UtcNow;
+            Save();
+        }
     }
 
     private FeedCursor GetCursor(string feedUrl)
@@ -224,6 +316,10 @@ public sealed class FeedUpdateStateService
     {
         public DateTimeOffset? LastItemTimestamp { get; set; }
         public DateTimeOffset? LastCheckedAt { get; set; }
+        public DateTimeOffset? LastAttemptAt { get; set; }
+        public DateTimeOffset? NextUpdateAt { get; set; }
+        public long? ScheduledIntervalTicks { get; set; }
+        public bool OverdueSpreadApplied { get; set; }
         public HashSet<string> LatestTimestampItemKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public HashSet<string> UndatedItemKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 

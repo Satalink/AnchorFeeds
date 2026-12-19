@@ -561,7 +561,9 @@ public partial class TickerWindow : Window
         var size = Math.Max(16, Math.Floor((Height - 10) / 2));
         _playPauseButton = CreateActionButton(_paused ? PlayIconData : PauseIconData, TogglePaused, size);
         _muteButton = CreateActionButton(_muted ? MutedIconData : UnmutedIconData, ToggleMuted, size);
-        var close = CreateActionButton(CloseIconData, () => CloseRequested?.Invoke(), size);
+        Action closeTicker = () => CloseRequested?.Invoke();
+        var close = CreateActionButton(CloseIconData, closeTicker, size, closeTicker);
+        close.ToolTip = "Close ticker until the app is restored (left or right click)";
 
         ControlsPanel.Children.Clear();
         ControlsPanel.Children.Add(_playPauseButton);
@@ -1012,7 +1014,7 @@ public partial class TickerWindow : Window
         ArticleDismissed?.Invoke(article, delete);
     }
 
-    private static Border CreateActionButton(string iconData, Action onClick, double size)
+    private static Border CreateActionButton(string iconData, Action onClick, double size, Action? onRightClick = null)
     {
         var icon = new System.Windows.Shapes.Path
         {
@@ -1052,7 +1054,11 @@ public partial class TickerWindow : Window
             e.Handled = true;
             onClick();
         };
-        button.MouseRightButtonUp += (_, e) => e.Handled = true;
+        button.MouseRightButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            onRightClick?.Invoke();
+        };
         return button;
     }
 

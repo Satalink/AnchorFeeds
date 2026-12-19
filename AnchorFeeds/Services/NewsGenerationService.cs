@@ -12,23 +12,51 @@ namespace AnchorFeeds.Services;
 public sealed class NewsGenerationService(
     AppSettings settings,
     string applicationDirectory,
-    FeedCategoryPreferencesService categoryPreferences)
+    FeedCategoryPreferencesService categoryPreferences,
+    FeedUpdateStateService? feedUpdateState = null)
 {
     private const int EdgeTtsDefaultBitrateKbps = 48;
     private const int MaxNewArticlesPerFeedPerUpdate = 100;
+    private const int MaxConcurrentAutomaticFeeds = 2;
     private const string EdgeTtsEngineName = "Edge TTS";
     private const string WindowsSpeechEngineName = "Windows Speech";
     private static readonly HttpClient HttpClient = new() { Timeout = Timeout.InfiniteTimeSpan };
-    private readonly FeedUpdateStateService _feedUpdateState = new(settings.FeedSources);
-    private readonly DateTimeOffset _schedulerStartedAt = DateTimeOffset.UtcNow;
-    private readonly Dictionary<string, DateTimeOffset> _lastFeedAttempts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly FeedUpdateStateService _feedUpdateState = InitializeFeedState(feedUpdateState, settings);
     private readonly string _outputDirectory = ArticleFileNaming.ResolveOutputDirectory(
         applicationDirectory,
         settings.OutputDirectory);
     private string TempDirectory => Path.Combine(_outputDirectory, ".tmp");
 
+    public FeedUpdateStateService FeedUpdateState => _feedUpdateState;
+
+    private static FeedUpdateStateService InitializeFeedState(
+        FeedUpdateStateService? existing,
+        AppSettings settings)
+    {
+        if (existing is null)
+        {
+            var state = new FeedUpdateStateService(settings.FeedSources);
+            state.SpreadOverdueUpdates(settings.FeedSources, settings.FeedUpdateIntervalPeriod, DateTimeOffset.UtcNow);
+            return state;
+        }
+
+        existing.EnsureFeeds(settings.FeedSources);
+        return existing;
+    }
+
     public bool HasDueFeeds(DateTimeOffset now) =>
-        settings.FeedSources.Any(feed => IsFeedDue(feed, now));
+        GetDueFeeds(now).Count > 0;
+
+    private List<FeedConfiguration> GetDueFeeds(DateTimeOffset now) =>
+        settings.FeedSources
+            .Where(feed => feed.Enabled && feed.GetEffectiveUpdatePeriod(settings.FeedUpdateIntervalPeriod).HasValue)
+            .DistinctBy(feed => feed.Url, StringComparer.OrdinalIgnoreCase)
+            .Select(feed => (Feed: feed, Next: _feedUpdateState.GetNextUpdateAt(
+                feed.Url, feed.GetEffectiveUpdatePeriod(settings.FeedUpdateIntervalPeriod)!.Value, now)))
+            .Where(entry => entry.Next <= now)
+            .OrderBy(entry => entry.Next)
+            .Select(entry => entry.Feed)
+            .ToList();
 
     private bool IsFeedDue(FeedConfiguration feed, DateTimeOffset now)
     {
@@ -37,10 +65,86 @@ public sealed class NewsGenerationService(
             return false;
         }
 
-        var lastChecked = _feedUpdateState.GetLastCheckedAt(feed.Url);
-        var lastAttempt = _lastFeedAttempts.TryGetValue(feed.Url, out var attempt) ? attempt : lastChecked;
-        var lastActivity = lastChecked > lastAttempt ? lastChecked : lastAttempt;
-        return now - (lastActivity ?? _schedulerStartedAt) >= interval;
+        return _feedUpdateState.GetNextUpdateAt(feed.Url, interval, now) <= now;
+    }
+
+    public async Task<(int GeneratedCount, IReadOnlyList<string> FailedFeeds, IReadOnlyList<string> MediaWarnings)> GenerateDueFeedsAsync(
+        IProgress<string> progress,
+        IProgress<ArticleAudio> generatedArticles,
+        CancellationToken cancellationToken)
+    {
+        using var workersCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var workers = new Dictionary<string, Task<(int GeneratedCount, IReadOnlyList<string> FailedFeeds, IReadOnlyList<string> MediaWarnings)>>(StringComparer.OrdinalIgnoreCase);
+        var generated = 0;
+        var failedFeeds = new List<string>();
+        var mediaWarnings = new List<string>();
+        try
+        {
+            while (true)
+            {
+                workersCancellation.Token.ThrowIfCancellationRequested();
+                foreach (var feed in GetDueFeeds(DateTimeOffset.UtcNow))
+                {
+                    if (workers.Count >= MaxConcurrentAutomaticFeeds)
+                    {
+                        break;
+                    }
+                    if (!workers.ContainsKey(feed.Url))
+                    {
+                        workers.Add(feed.Url, GenerateAsync(
+                            progress, generatedArticles, workersCancellation.Token,
+                            automatic: true, scheduledFeed: feed));
+                    }
+                }
+
+                if (workers.Count == 0)
+                {
+                    break;
+                }
+
+                using var waitCancellation = CancellationTokenSource.CreateLinkedTokenSource(workersCancellation.Token);
+                var waitForDueFeed = Task.Delay(TimeSpan.FromSeconds(10), waitCancellation.Token);
+                var completed = await Task.WhenAny(workers.Values.Cast<Task>().Append(waitForDueFeed));
+                if (completed == waitForDueFeed)
+                {
+                    await waitForDueFeed;
+                    continue;
+                }
+
+                waitCancellation.Cancel();
+                var finished = workers.First(pair => ReferenceEquals(pair.Value, completed));
+                workers.Remove(finished.Key);
+                var result = await finished.Value;
+                generated += result.GeneratedCount;
+                failedFeeds.AddRange(result.FailedFeeds);
+                mediaWarnings.AddRange(result.MediaWarnings);
+            }
+        }
+        catch
+        {
+            workersCancellation.Cancel();
+            foreach (var worker in workers.Values)
+            {
+                try
+                {
+                    await worker;
+                }
+                catch (OperationCanceledException) when (workersCancellation.IsCancellationRequested)
+                {
+                }
+                catch (Exception ex)
+                {
+                    DiagnosticLog.Exception("Parallel feed update failed while stopping", ex);
+                }
+            }
+            throw;
+        }
+
+        progress.Report(
+            failedFeeds.Count == 0
+                ? $"Generation complete. Created {generated} new article(s)."
+                : $"Generation complete. Created {generated} new article(s); skipped {failedFeeds.Count} feed(s).");
+        return (generated, failedFeeds, mediaWarnings);
     }
 
     public async Task<(int GeneratedCount, IReadOnlyList<string> FailedFeeds, IReadOnlyList<string> MediaWarnings)> GenerateAsync(
@@ -49,7 +153,8 @@ public sealed class NewsGenerationService(
         CancellationToken cancellationToken,
         ArticleAudio? articleToRebuild = null,
         bool automatic = false,
-        string? ttsEngineOverride = null)
+        string? ttsEngineOverride = null,
+        FeedConfiguration? scheduledFeed = null)
     {
         if (settings.Voices.GetVoices().Count == 0)
         {
@@ -77,6 +182,10 @@ public sealed class NewsGenerationService(
             var feed = settings.FeedSources[feedIndex];
             var feedUrl = feed.Url;
             var feedUri = new Uri(feedUrl);
+            if (scheduledFeed is not null && !ReferenceEquals(feed, scheduledFeed))
+            {
+                continue;
+            }
             if (articleToRebuild is null && !feed.Enabled)
             {
                 continue;
@@ -96,22 +205,31 @@ public sealed class NewsGenerationService(
             var feedSlug = ArticleFileNaming.BuildFeedSlug(feedUrl);
             progress.Report($"Fetching feed {feedIndex + 1}/{settings.FeedSources.Count}: {feed.Name}");
             string xml;
-            if (articleToRebuild is null)
-            {
-                _lastFeedAttempts[feedUrl] = DateTimeOffset.UtcNow;
-            }
+            _feedUpdateState.MarkFeedAttempt(
+                feedUrl, DateTimeOffset.UtcNow,
+                feed.GetEffectiveUpdatePeriod(settings.FeedUpdateIntervalPeriod), automatic);
             try
             {
                 xml = await FetchFeedAsync(feedUri, settings.FeedRequestTimeoutSeconds, cancellationToken);
             }
-            catch (HttpRequestException ex)
+            catch (Exception ex) when (ex is HttpRequestException or TimeoutException)
             {
                 failedFeeds.Add($"{feedUrl}: {ex.Message}");
                 progress.Report($"Skipping feed {feed.Name}: {ex.Message}");
                 continue;
             }
 
-            var articles = ParseArticles(xml, feedUri);
+            List<NewsArticle> articles;
+            try
+            {
+                articles = ParseArticles(xml, feedUri);
+            }
+            catch (Exception ex) when (ex is XmlException or InvalidDataException)
+            {
+                failedFeeds.Add($"{feedUrl}: {ex.Message}");
+                progress.Report($"Skipping feed {feed.Name}: {ex.Message}");
+                continue;
+            }
             var feedCategoryPreferences = categoryPreferences.Get(feedUrl);
             _feedUpdateState.MarkFeedChecked(feedUrl);
             if (articleToRebuild is null)
@@ -356,10 +474,13 @@ public sealed class NewsGenerationService(
                 : $"Could not rebuild \"{articleToRebuild.Title}\" because its feed could not be retrieved: {failedFeed}");
         }
 
-        progress.Report(
-            failedFeeds.Count == 0
-                ? $"Generation complete. Created {generated} new article(s)."
-                : $"Generation complete. Created {generated} new article(s); skipped {failedFeeds.Count} feed(s).");
+        if (scheduledFeed is null)
+        {
+            progress.Report(
+                failedFeeds.Count == 0
+                    ? $"Generation complete. Created {generated} new article(s)."
+                    : $"Generation complete. Created {generated} new article(s); skipped {failedFeeds.Count} feed(s).");
+        }
         return (generated, failedFeeds, mediaWarnings);
     }
 
