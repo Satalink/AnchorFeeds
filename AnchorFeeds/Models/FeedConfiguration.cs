@@ -50,7 +50,7 @@ public sealed class FeedConfiguration
     public string Url { get; set; } = string.Empty;
 
     [YamlMember(Alias = "group")]
-    public string Group { get; set; } = "other";
+    public string Group { get; set; } = FeedGroupConfiguration.OtherKey;
 
     [YamlMember(Alias = "update_period")]
     public string UpdatePeriod { get; set; } = "inherit";
@@ -73,7 +73,7 @@ public sealed class FeedConfiguration
         {
             Name = name,
             Url = url,
-            Group = "other",
+            Group = FeedGroupConfiguration.OtherKey,
             UpdatePeriod = "inherit"
         };
     }
@@ -92,7 +92,7 @@ public sealed class FeedConfiguration
             ? globalPeriod
             : UpdatePeriodValue;
 
-    public void Validate()
+    public void Validate(IReadOnlyCollection<FeedGroupConfiguration> groups)
     {
         LegacyLastUpdatedUtc = null;
 
@@ -106,7 +106,8 @@ public sealed class FeedConfiguration
             throw new InvalidDataException($"Invalid feed link for '{Name}': {Url}");
         }
 
-        if (!GroupOptions.Any(option => option.Value.Equals(Group, StringComparison.Ordinal)))
+        if (string.IsNullOrWhiteSpace(Group) ||
+            !groups.Any(group => group.Key.Equals(Group, StringComparison.OrdinalIgnoreCase)))
         {
             throw new InvalidDataException($"The group for feed '{Name}' is not supported.");
         }

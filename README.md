@@ -121,7 +121,7 @@ In **Settings > Ticker**, enable the ticker for a minimized window, when closed 
 - **Ticker controls:** pause/resume scrolling, close the ticker, cycle through five scroll speeds, or mute/unmute title narration. Left- or right-clicking close hides the ticker until the main window is restored, even if new articles arrive.
 - When a new headline arrives and there is room after the current rotation, scrolling pauses briefly while it slides in from the right.
 - **Headlines:** hover to pause scrolling, or drag horizontally to browse. Each headline has buttons to play its body audio, mark it read, or delete it. Left and right clicks can each be configured to open the article in the app or browser, play its body in the app or ticker, or mark it read.
-- **Options:** adjust the font, height, speed and position in Ticker settings. You can also mark articles read when their titles finish playing and choose a notification for new favorite articles. Windows notifications appear only when the ticker is inactive; sounds play while the ticker is active and audio is unmuted.
+- **Options:** adjust the font, height, speed and position in Ticker settings. In Groups settings, choose which groups appear in the ticker and which can generate notifications. Windows notifications appear only when the ticker is inactive; sounds play while the ticker is active and audio is unmuted.
 
 ### Hot keys
 
@@ -144,7 +144,7 @@ When an article has more than one image/video, Right and Left first step through
 
 ## Settings
 
-Open **Settings** with the cog. Each option has a clickable **(?)** help button and a hover tooltip. Changes are saved to the selected settings destination and applied immediately (except language, which applies on next start). Settings are grouped into six tabs.
+Open **Settings** with the cog. Changes are saved to the selected settings destination and applied immediately (except language, which applies on next start). Settings are grouped into eight tabs.
 
 ### General
 
@@ -164,9 +164,11 @@ Open **Settings** with the cog. Each option has a clickable **(?)** help button 
 - **Fonts:** family and size for the Title List and Article Text, applied immediately.
 - **Hot keys:** see [Hot keys](#hot-keys).
 
-### Ticker
+### Groups
 
-Configure when the desktop ticker appears, headline click actions, favorite notifications, and its appearance. See [Desktop ticker](#desktop-ticker) for its controls.
+- Add, rename, and remove feed groups; deleting a group moves its feeds to **Other / Uncategorized**, which cannot be removed (but can be renamed).
+- Each group independently enables notifications and ticker inclusion; both default to on. **Notify for favorite articles only** defaults to on. Turn it off to notify for all new articles in enabled groups.
+- Choose no notification, a Windows notification, or a sound. These settings are stored as `feed_groups`, `favorite_article_notifications_only`, and the existing `ticker.favorites_notification` and `ticker.favorites_sound_path` settings.
 
 ### Feeds
 
@@ -180,9 +182,13 @@ Configure when the desktop ticker appears, headline click actions, favorite noti
 - **Feed download timeout:** maximum seconds to wait for each RSS/Atom feed during an update, default 45. Increase it for a slow connection. It does not set a timeout for speech synthesis. Stored as `feed_request_timeout_seconds`.
 - **Voices:** grouped by language and country, with the system locale expanded first. Select several with their checkboxes and preview with **Sample** (it spins while generating and highlights while playing). New articles rotate through the selected voices; if edge-tts returns no audio, the other selected voices are tried before failing. With none configured, the app defaults to Guy and Jenny for en-US, or one female and one male voice for the system locale (falling back to the system language), a practical rather than popularity-based default.
 - **MP3 bitrate:** **Default** and 48 kbps use Edge TTS's native 24 kHz mono output without FFmpeg. 96, 128, 160, 192, 256 and 320 kbps re-encode new files with FFmpeg.
-- **Scan mode countdown**, **Auto Play Next** (default `true`) and the mark-as-played rule.
+- **Scan mode countdown** includes 1- and 2-second options; **Auto Play Next** (default `true`) and the mark-as-played rule.
 - **Retention:** general audio retention plus separate **Prune Starred** and **Prune Favorites** periods. Enter `never` (default) or a duration such as `12 hours`, `3 days` or `2 weeks`. Favorites include favorite feed categories and phrases. When an article is both starred and favorite the longer period applies, and `never` wins. Expiration uses the audio file's creation time (or the article folder's when generation failed) and runs on library load, refresh, or manual pruning. Saving settings can prune immediately; manual pruning uses the last saved settings.
 - `mark_as_played` in `settings.yaml` is either `when_started` (as soon as playback starts) or `when_ended_or_skipped` (when playback ends or you move on).
+
+### Ticker
+
+Configure when the desktop ticker appears, headline click actions, and its appearance. See [Desktop ticker](#desktop-ticker) for its controls.
 
 ### Maintenance
 

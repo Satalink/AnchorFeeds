@@ -746,9 +746,9 @@ public partial class MainWindow : Window
                 var isNewArticle = !_library.Items.Any(existing =>
                     existing.FilePath.Equals(article.FilePath, StringComparison.OrdinalIgnoreCase));
                 _library.AddOrUpdate(article);
-                if (isNewArticle && article.IsFavoriteCategory)
+                if (isNewArticle && ShouldNotifyArticle(article))
                 {
-                    NotifyFavoriteArticle(article);
+                    NotifyArticle(article);
                 }
                 if (_currentArticle?.FilePath.Equals(article.FilePath, StringComparison.OrdinalIgnoreCase) == true)
                 {
@@ -1074,6 +1074,8 @@ public partial class MainWindow : Window
             ArticleList.SelectedItem = null;
             UpdateSystemMediaTransportControls();
             _settings = _settingsService.Load();
+            _selectedFeedGroups.RemoveAll(selected => !_settings.FeedGroups.Any(group =>
+                group.Key.Equals(selected, StringComparison.OrdinalIgnoreCase)));
             ConfigureArticleListScrollReading();
             DiagnosticLog.Configure(_settings.DebugLoggingEnabled);
             DiagnosticLog.Write("Settings", "Settings saved and reloaded.");
@@ -1088,6 +1090,7 @@ public partial class MainWindow : Window
             ConfigureFeedUpdateTimer();
             ArticleList.ItemsSource = _library.Items;
             HookLibraryCounts();
+            BuildNavigationTree();
             ShowArticleTextToggle.IsChecked = _settings.ShowArticleText;
             SetUnplayedFilterState(_settings.ShowUnplayedOnly);
             SetStarredOnlyFilterState(_settings.ShowStarredOnly);
@@ -1099,7 +1102,7 @@ public partial class MainWindow : Window
             UpdateArticleMediaLayout();
             UpdateCurrentState();
             UpdateFilter();
-            UpdateTickerVisibility();
+            UpdateTickerVisibility(removeExcludedArticles: true);
             StatusText.Text = string.Equals(
                 currentLanguage,
                 _settings.ApplicationLanguage,
@@ -1463,9 +1466,9 @@ public partial class MainWindow : Window
             .GroupBy(GetConfiguredFeedGroup, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
         var feedGroupsPanel = new StackPanel();
-        foreach (var groupOption in FeedConfiguration.GroupOptions)
+        foreach (var groupOption in _settings.FeedGroups)
         {
-            if (!articlesByFeedGroup.TryGetValue(groupOption.Value, out var articleCount))
+            if (!articlesByFeedGroup.TryGetValue(groupOption.Key, out var articleCount))
             {
                 continue;
             }
@@ -1473,13 +1476,13 @@ public partial class MainWindow : Window
             var groupButton = new Button
             {
                 Content = $"{groupOption.Label}  [{articleCount}]",
-                Tag = groupOption.Value,
+                Tag = groupOption.Key,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Padding = new Thickness(8, 4, 4, 4),
                 Margin = new Thickness(0, 1, 0, 1),
                 BorderThickness = new Thickness(0),
                 Background = Brushes.Transparent,
-                FontWeight = IsFeedGroupSelected(groupOption.Value)
+                FontWeight = IsFeedGroupSelected(groupOption.Key)
                     ? FontWeights.SemiBold
                     : FontWeights.Normal
             };
@@ -1653,7 +1656,18 @@ public partial class MainWindow : Window
 
     private string GetConfiguredFeedGroup(ArticleAudio article) =>
         _settings.FeedSources.FirstOrDefault(feed =>
-            feed.Url.Equals(article.FeedUrl, StringComparison.OrdinalIgnoreCase))?.Group ?? "other";
+            feed.Url.Equals(article.FeedUrl, StringComparison.OrdinalIgnoreCase))?.Group ?? FeedGroupConfiguration.OtherKey;
+
+    private FeedGroupConfiguration GetArticleFeedGroup(ArticleAudio article)
+    {
+        var groupKey = GetConfiguredFeedGroup(article);
+        return _settings.FeedGroups.First(group =>
+            group.Key.Equals(groupKey, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private bool ShouldNotifyArticle(ArticleAudio article) =>
+        GetArticleFeedGroup(article).NotificationsEnabled &&
+        (!_settings.FavoriteArticleNotificationsOnly || article.IsFavoriteCategory);
 
     private sealed record FeedCategorySelection(string FeedIdentity, string? Category);
 
@@ -4827,12 +4841,13 @@ public partial class MainWindow : Window
 
     private List<ArticleAudio> GetTickerArticles() =>
         _library.Items
-            .Where(article => !article.IsPlayed && !string.IsNullOrWhiteSpace(article.Title))
+            .Where(article => !article.IsPlayed && !string.IsNullOrWhiteSpace(article.Title) &&
+                              GetArticleFeedGroup(article).IncludeInTicker)
             .OrderByDescending(article => article.SortDate)
             .Take(40)
             .ToList();
 
-    private void UpdateTickerVisibility(ArticleAudio? lastReadArticle = null)
+    private void UpdateTickerVisibility(ArticleAudio? lastReadArticle = null, bool removeExcludedArticles = false)
     {
         if (!ShouldShowTicker())
         {
@@ -4843,7 +4858,7 @@ public partial class MainWindow : Window
         var articles = GetTickerArticles();
         if (articles.Count == 0 && _settings.Ticker.AutoHide)
         {
-            if (_tickerWindow?.DeferAutoHideUntilScrolled(lastReadArticle) == true)
+            if (!removeExcludedArticles && _tickerWindow?.DeferAutoHideUntilScrolled(lastReadArticle) == true)
             {
                 return;
             }
@@ -4908,7 +4923,7 @@ public partial class MainWindow : Window
         }
 
         _tickerWindow.Configure(_settings.Ticker);
-        _tickerWindow.SetArticles(articles);
+        _tickerWindow.SetArticles(articles, removeExcludedArticles);
         if (!_tickerWindow.IsVisible)
         {
             _tickerWindow.Show();
@@ -5055,7 +5070,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void NotifyFavoriteArticle(ArticleAudio article)
+    private void NotifyArticle(ArticleAudio article)
     {
         var ticker = _settings.Ticker;
         if (ticker.FavoritesNotification == TickerSettings.NotifyWindows)
@@ -5066,7 +5081,8 @@ public partial class MainWindow : Window
             }
 
             _notificationArticle = article;
-            _trayIconService?.ShowNotification($"Favorite: {article.FeedDisplayName}", article.Title);
+            var prefix = article.IsFavoriteCategory ? "Favorite" : "New article";
+            _trayIconService?.ShowNotification($"{prefix}: {article.FeedDisplayName}", article.Title);
         }
         else if (ticker.FavoritesNotification == TickerSettings.NotifySound &&
                  ShouldShowTicker() && !AudioMuteService.IsMuted)

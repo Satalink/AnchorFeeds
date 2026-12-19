@@ -359,6 +359,60 @@
                     </ScrollViewer>
                 </TabItem>
 
+                <TabItem Header="Groups">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="12,8,8,4">
+                            <TextBlock Text="Feed groups" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Text="Edit group labels and choose whether each group can generate notifications or appear in the ticker. Removing a group moves its feeds to Other / Uncategorized."
+                                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,6" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Button Content="Add Group" Padding="10,4" Margin="0,0,8,0"
+                                        Click="AddGroupButton_Click" />
+                                <Button Content="Remove Selected" Padding="10,4"
+                                        Click="RemoveGroupButton_Click" />
+                            </StackPanel>
+                            <DataGrid x:Name="GroupGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                                      CanUserDeleteRows="False" CanUserReorderColumns="False"
+                                      HeadersVisibility="Column" SelectionMode="Single"
+                                      GridLinesVisibility="Horizontal" MinHeight="180" MaxHeight="350" Margin="0,0,0,12">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Group label" Width="*"
+                                                        Binding="{Binding Label, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridCheckBoxColumn Header="Notifications" Width="120"
+                                                            Binding="{Binding NotificationsEnabled, UpdateSourceTrigger=PropertyChanged}" />
+                                    <DataGridCheckBoxColumn Header="Include in ticker" Width="130"
+                                                            Binding="{Binding IncludeInTicker, UpdateSourceTrigger=PropertyChanged}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <CheckBox x:Name="FavoriteArticleNotificationsOnlyCheckBox"
+                                      Content="Notify for favorite articles only" Margin="0,0,0,8" />
+                            <TextBlock Text="Notification type" FontWeight="SemiBold" />
+                            <ComboBox x:Name="TickerNotificationComboBox" Margin="0,4,0,4"
+                                      SelectionChanged="TickerNotificationComboBox_SelectionChanged">
+                                <ComboBoxItem Content="None" Tag="none" />
+                                <ComboBoxItem Content="Windows notification" Tag="windows" />
+                                <ComboBoxItem Content="Sound" Tag="sound" />
+                            </ComboBox>
+                            <TextBlock Text="Windows notifications appear when the ticker is inactive. Sound plays only while the ticker is active and audio is not muted."
+                                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                            <StackPanel x:Name="TickerSoundPanel" Margin="0,8,0,0">
+                                <TextBlock Text="Notification sound" FontWeight="SemiBold" />
+                                <DockPanel Margin="0,4,0,4" LastChildFill="True">
+                                    <Button DockPanel.Dock="Right" Content="Browse..." Padding="10,4" Margin="8,0,0,0"
+                                            Click="BrowseTickerSoundButton_Click" />
+                                    <Button DockPanel.Dock="Right" Content="Default" Padding="10,4" Margin="8,0,0,0"
+                                            Click="ClearTickerSoundButton_Click" />
+                                    <TextBox x:Name="TickerSoundPathTextBox" IsReadOnly="True"
+                                             AutomationProperties.Name="Notification sound file"
+                                             VerticalContentAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock Text="Select a .wav or .mp3 file, or use Default for the Windows notification sound."
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
                 <TabItem x:Name="FeedsTab" Header="Feeds">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="12,8,8,4">
@@ -383,10 +437,9 @@
                                                     Width="1.1*" />
                                 <DataGridTextColumn Header="Feed Link" Binding="{Binding Url, UpdateSourceTrigger=PropertyChanged}"
                                                     Width="2*" />
-                                <DataGridComboBoxColumn Header="Group"
-                                    ItemsSource="{x:Static models:FeedConfiguration.GroupOptions}"
+                                <DataGridComboBoxColumn x:Name="FeedGroupColumn" Header="Group"
                                     SelectedValueBinding="{Binding Group, UpdateSourceTrigger=PropertyChanged}"
-                                    SelectedValuePath="Value" DisplayMemberPath="Label" Width="1.6*" />
+                                    SelectedValuePath="Key" DisplayMemberPath="Label" Width="1.6*" />
                                 <DataGridComboBoxColumn Header="Update Period"
                                     ItemsSource="{x:Static models:FeedConfiguration.UpdatePeriodOptions}"
                                     SelectedValueBinding="{Binding UpdatePeriod, UpdateSourceTrigger=PropertyChanged}"
@@ -450,22 +503,6 @@
                                   ToolTip="Mark articles as read when you scroll them completely out of the top of the feed list."
                                   Margin="0,0,0,12" />
 
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Scan mode countdown" FontWeight="SemiBold" />
-                            <Button Style="{StaticResource HelpButtonStyle}"
-                                    ToolTip="In Scan mode, the app plays the article title, shows this countdown, then advances to the next item. Full mode plays the article body after the title." />
-                        </StackPanel>
-                        <ComboBox x:Name="ScanCountdownComboBox" Margin="0,4,0,12">
-                            <ComboBoxItem Content="0 seconds" Tag="0" />
-                            <ComboBoxItem Content="3 seconds" Tag="3" />
-                            <ComboBoxItem Content="5 seconds" Tag="5" />
-                            <ComboBoxItem Content="7 seconds" Tag="7" />
-                            <ComboBoxItem Content="10 seconds" Tag="10" />
-                            <ComboBoxItem Content="15 seconds" Tag="15" />
-                            <ComboBoxItem Content="20 seconds" Tag="20" />
-                            <ComboBoxItem Content="30 seconds" Tag="30" />
-                            <ComboBoxItem Content="60 seconds" Tag="60" />
-                        </ComboBox>
                         <CheckBox x:Name="FullModeForFavoritesCheckBox"
                                   Content="Read starred and favorite articles in Full mode while Scan mode is on"
                                   ToolTip="When Scan mode is active, starred articles and articles matching favorite categories or phrases play their full body after the title instead of advancing after the countdown."
@@ -547,6 +584,24 @@
 
                   <StackPanel Grid.Column="1" Margin="10,0,0,0">
                     <TextBlock Text="Playback and voices" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Scan mode countdown" FontWeight="SemiBold" />
+                        <Button Style="{StaticResource HelpButtonStyle}"
+                                ToolTip="In Scan mode, the app plays the article title, shows this countdown, then advances to the next item. Full mode plays the article body after the title." />
+                    </StackPanel>
+                    <ComboBox x:Name="ScanCountdownComboBox" Margin="0,4,0,12">
+                        <ComboBoxItem Content="0 seconds" Tag="0" />
+                        <ComboBoxItem Content="1 second" Tag="1" />
+                        <ComboBoxItem Content="2 seconds" Tag="2" />
+                        <ComboBoxItem Content="3 seconds" Tag="3" />
+                        <ComboBoxItem Content="5 seconds" Tag="5" />
+                        <ComboBoxItem Content="7 seconds" Tag="7" />
+                        <ComboBoxItem Content="10 seconds" Tag="10" />
+                        <ComboBoxItem Content="15 seconds" Tag="15" />
+                        <ComboBoxItem Content="20 seconds" Tag="20" />
+                        <ComboBoxItem Content="30 seconds" Tag="30" />
+                        <ComboBoxItem Content="60 seconds" Tag="60" />
+                    </ComboBox>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                         <CheckBox x:Name="AutoPlayNextCheckBox" Content="Auto Play Next" />
                         <Button Style="{StaticResource HelpButtonStyle}"
@@ -721,29 +776,6 @@
                         </ComboBox>
                         <TextBlock Text="Ticker playback pauses scrolling and temporarily unmutes the ticker if needed."
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                        <TextBlock Text="Favorites notification" FontWeight="SemiBold" Margin="0,12,0,0" />
-                        <ComboBox x:Name="TickerNotificationComboBox" Margin="0,4,0,4"
-                                  SelectionChanged="TickerNotificationComboBox_SelectionChanged">
-                            <ComboBoxItem Content="None" Tag="none" />
-                            <ComboBoxItem Content="Windows notification" Tag="windows" />
-                            <ComboBoxItem Content="Sound" Tag="sound" />
-                        </ComboBox>
-                        <TextBlock Text="Windows notifications appear when the ticker is inactive. Sound plays only while the ticker is active and audio is not muted."
-                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                        <StackPanel x:Name="TickerSoundPanel" Margin="0,8,0,0">
-                            <TextBlock Text="Notification sound" FontWeight="SemiBold" />
-                            <DockPanel Margin="0,4,0,4" LastChildFill="True">
-                                <Button DockPanel.Dock="Right" Content="Browse..." Padding="10,4" Margin="8,0,0,0"
-                                        Click="BrowseTickerSoundButton_Click" />
-                                <Button DockPanel.Dock="Right" Content="Default" Padding="10,4" Margin="8,0,0,0"
-                                        Click="ClearTickerSoundButton_Click" />
-                                <TextBox x:Name="TickerSoundPathTextBox" IsReadOnly="True"
-                                         AutomationProperties.Name="Notification sound file"
-                                         VerticalContentAlignment="Center" />
-                            </DockPanel>
-                            <TextBlock Text="Select a .wav or .mp3 file, or use Default for the Windows notification sound."
-                                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="10,0,0,0">
                         <TextBlock Text="Appearance" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />

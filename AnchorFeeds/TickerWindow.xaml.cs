@@ -368,10 +368,12 @@ public partial class TickerWindow : Window
 
     private double ViewWidth => TickerCanvas.ActualWidth > 0 ? TickerCanvas.ActualWidth : Math.Max(0, Width - Height);
 
-    public void SetArticles(IReadOnlyList<ArticleAudio> articles)
+    public void SetArticles(IReadOnlyList<ArticleAudio> articles, bool removeMissingImmediately = false)
     {
         _autoHideArticleIndex = -1;
-        if (!IsVisible || articles.Count == 0)
+        if (!IsVisible || articles.Count == 0 ||
+            (removeMissingImmediately && _articles.Any(existing =>
+                !articles.Any(article => article.FilePath.Equals(existing.FilePath, StringComparison.OrdinalIgnoreCase)))))
         {
             if (articles.Count == 0)
             {

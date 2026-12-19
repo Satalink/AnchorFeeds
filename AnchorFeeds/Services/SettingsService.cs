@@ -74,7 +74,7 @@ public sealed class SettingsService(string settingsPath)
 
     public void SaveScanCountdownSeconds(int value)
     {
-        if (value is not (0 or 3 or 5 or 7 or 10 or 15 or 20 or 30 or 60))
+        if (value is not (0 or 1 or 2 or 3 or 5 or 7 or 10 or 15 or 20 or 30 or 60))
         {
             throw new ArgumentOutOfRangeException(nameof(value));
         }

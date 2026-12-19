@@ -18,6 +18,7 @@ public partial class SettingsWindow : Window
     private readonly AppSettings _settings;
     private readonly FeedCategoryPreferencesService _feedCategoryPreferencesService;
     private readonly ObservableCollection<FeedConfiguration> _feedConfigurations = [];
+    private readonly ObservableCollection<FeedGroupConfiguration> _feedGroups = [];
     private readonly Dictionary<string, FeedCategoryPreferences> _pendingCategoryPreferences =
         new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _voiceSampleCancellation;
@@ -71,6 +72,13 @@ public partial class SettingsWindow : Window
         LocalizationService.Apply(this);
         _settings = settings;
         _feedCategoryPreferencesService = feedCategoryPreferencesService;
+        foreach (var group in settings.FeedGroups)
+        {
+            _feedGroups.Add(group.Copy());
+        }
+        GroupGrid.ItemsSource = _feedGroups;
+        FeedGroupColumn.ItemsSource = _feedGroups;
+        FavoriteArticleNotificationsOnlyCheckBox.IsChecked = settings.FavoriteArticleNotificationsOnly;
         ApplicationLanguageComboBox.SelectedItem = ApplicationLanguageComboBox.Items
             .Cast<ComboBoxItem>()
             .First(item => string.Equals((string)item.Tag, settings.ApplicationLanguage, StringComparison.OrdinalIgnoreCase));
@@ -294,6 +302,73 @@ public partial class SettingsWindow : Window
         FeedGrid.BeginEdit();
     }
 
+    private void AddGroupButton_Click(object sender, RoutedEventArgs e)
+    {
+        var label = "New group";
+        var suffix = 2;
+        while (_feedGroups.Any(group => string.Equals(group.Label, label, StringComparison.OrdinalIgnoreCase)))
+        {
+            label = $"New group {suffix++}";
+        }
+
+        var group = new FeedGroupConfiguration { Key = $"custom_{Guid.NewGuid():N}", Label = label };
+        _feedGroups.Add(group);
+        GroupGrid.SelectedItem = group;
+        GroupGrid.CurrentCell = new DataGridCellInfo(group, GroupGrid.Columns[0]);
+        GroupGrid.ScrollIntoView(group);
+        GroupGrid.BeginEdit();
+    }
+
+    private void RemoveGroupButton_Click(object sender, RoutedEventArgs e)
+    {
+        GroupGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+        GroupGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        FeedGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+        FeedGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        if (GroupGrid.SelectedItem is not FeedGroupConfiguration group)
+        {
+            return;
+        }
+
+        if (group.Key.Equals(FeedGroupConfiguration.OtherKey, StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show(this, "The Other / Uncategorized group is required and cannot be removed.",
+                "Cannot remove group", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var assignedFeeds = _feedConfigurations
+            .Where(feed => string.Equals(feed.Group, group.Key, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var fallbackLabel = _feedGroups.First(candidate =>
+            candidate.Key.Equals(FeedGroupConfiguration.OtherKey, StringComparison.OrdinalIgnoreCase)).Label;
+        if (assignedFeeds.Count > 0 &&
+            MessageBox.Show(this,
+                $"Move {assignedFeeds.Count} assigned feed(s) to '{fallbackLabel}' and remove this group?",
+                "Remove group", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        RemoveGroupAndReassign(group);
+    }
+
+    private void RemoveGroupAndReassign(FeedGroupConfiguration group)
+    {
+        if (group.Key.Equals(FeedGroupConfiguration.OtherKey, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("The Other / Uncategorized group cannot be removed.");
+        }
+
+        foreach (var feed in _feedConfigurations.Where(feed =>
+                     string.Equals(feed.Group, group.Key, StringComparison.OrdinalIgnoreCase)))
+        {
+            feed.Group = FeedGroupConfiguration.OtherKey;
+        }
+        _feedGroups.Remove(group);
+        FeedGrid.Items.Refresh();
+    }
+
     private void RemoveFeedButton_Click(object sender, RoutedEventArgs e)
     {
         if (FeedGrid.SelectedItem is FeedConfiguration feed)
@@ -462,6 +537,8 @@ public partial class SettingsWindow : Window
         {
             FeedGrid.CommitEdit(DataGridEditingUnit.Cell, true);
             FeedGrid.CommitEdit(DataGridEditingUnit.Row, true);
+            GroupGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+            GroupGrid.CommitEdit(DataGridEditingUnit.Row, true);
             if (MarkAsPlayedComboBox.SelectedItem is not ComboBoxItem { Tag: string markAsPlayed })
             {
                 throw new InvalidDataException("Select when articles should be marked as played.");
@@ -544,6 +621,8 @@ public partial class SettingsWindow : Window
             var updatedSettings = new AppSettings
             {
                 Feeds = _feedConfigurations.Select(feed => feed.Url.Trim()).ToList(),
+                FeedGroups = _feedGroups.Select(group => group.Copy()).ToList(),
+                FavoriteArticleNotificationsOnly = FavoriteArticleNotificationsOnlyCheckBox.IsChecked.GetValueOrDefault(),
                 FeedSources = _feedConfigurations
                     .Select(feed => new FeedConfiguration
                     {

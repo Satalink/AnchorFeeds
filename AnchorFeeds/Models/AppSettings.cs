@@ -12,6 +12,12 @@ public sealed class AppSettings
     [YamlMember(Alias = "feed_sources")]
     public List<FeedConfiguration> FeedSources { get; set; } = [];
 
+    [YamlMember(Alias = "feed_groups")]
+    public List<FeedGroupConfiguration> FeedGroups { get; set; } = FeedGroupConfiguration.CreateDefaults();
+
+    [YamlMember(Alias = "favorite_article_notifications_only")]
+    public bool FavoriteArticleNotificationsOnly { get; set; } = true;
+
     [YamlMember(Alias = "max_articles_per_feed")]
     public object? LegacyMaxArticlesPerFeed { get; set; }
 
@@ -236,6 +242,27 @@ public sealed class AppSettings
         StarredPhrases ??= [];
         Feeds ??= [];
         FeedSources ??= [];
+        FeedGroups ??= FeedGroupConfiguration.CreateDefaults();
+        var groupKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var groupLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var group in FeedGroups)
+        {
+            if (group is null || string.IsNullOrWhiteSpace(group.Key) || string.IsNullOrWhiteSpace(group.Label))
+            {
+                throw new InvalidDataException("Each feed group must have a key and label.");
+            }
+
+            group.Key = group.Key.Trim();
+            group.Label = group.Label.Trim();
+            if (!groupKeys.Add(group.Key) || !groupLabels.Add(group.Label))
+            {
+                throw new InvalidDataException("Feed group keys and labels must be unique.");
+            }
+        }
+        if (!groupKeys.Contains(FeedGroupConfiguration.OtherKey))
+        {
+            throw new InvalidDataException("The Other / Uncategorized feed group is required.");
+        }
         if (FeedSources.Count == 0 && Feeds.Count > 0)
         {
             FeedSources = Feeds.Select(FeedConfiguration.FromLegacyUrl).ToList();
@@ -248,7 +275,7 @@ public sealed class AppSettings
 
         foreach (var feed in FeedSources)
         {
-            feed.Validate();
+            feed.Validate(FeedGroups);
         }
         Feeds = FeedSources.Select(feed => feed.Url).ToList();
 
@@ -280,9 +307,9 @@ public sealed class AppSettings
             throw new InvalidDataException("mark_as_played must be 'when_started' or 'when_ended_or_skipped'.");
         }
 
-        if (ScanCountdownSeconds is not (0 or 3 or 5 or 7 or 10 or 15 or 20 or 30 or 60))
+        if (ScanCountdownSeconds is not (0 or 1 or 2 or 3 or 5 or 7 or 10 or 15 or 20 or 30 or 60))
         {
-            throw new InvalidDataException("scan_countdown_seconds must be 0, 3, 5, 7, 10, 15, 20, 30, or 60.");
+            throw new InvalidDataException("scan_countdown_seconds must be 0, 1, 2, 3, 5, 7, 10, 15, 20, 30, or 60.");
         }
 
         if (Mp3BitrateKbps is not (0 or 48 or 96 or 128 or 160 or 192 or 256 or 320))
