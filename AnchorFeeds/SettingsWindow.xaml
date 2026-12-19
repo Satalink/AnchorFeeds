@@ -636,6 +636,17 @@
                     </ComboBox>
 
                     <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Feed download timeout" FontWeight="SemiBold" />
+                        <Button Style="{StaticResource HelpButtonStyle}"
+                                ToolTip="Maximum time to download each RSS or Atom feed. Increase this for slow internet connections. This does not limit speech synthesis." />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,12">
+                        <TextBox x:Name="FeedRequestTimeoutTextBox" Width="80" Padding="4,2"
+                                 AutomationProperties.Name="Feed download timeout in seconds" />
+                        <TextBlock Text="seconds" VerticalAlignment="Center" Margin="6,0,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal">
                         <TextBlock Text="MP3 bitrate" FontWeight="SemiBold" />
                         <Button Style="{StaticResource HelpButtonStyle}"
                                 ToolTip="Default uses Edge TTS's native 24 kHz, 48 kbps mono MP3 without FFmpeg. 48 kbps also uses this native output. Choose 96-320 kbps to re-encode with FFmpeg; higher bitrates increase file size but cannot restore detail absent from the source. The page-turn cue plays in the app between articles and is not included in MP3 files." />

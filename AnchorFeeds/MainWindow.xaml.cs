@@ -163,6 +163,10 @@ public partial class MainWindow : Window
     private double _navigationPaneWidth = UiPreferencesService.DefaultNavigationPaneWidth;
     private bool _navigationPaneCollapsed;
     private NavigationMode _navigationMode;
+    private NavigationMode _navigationModeBeforeHistory;
+    private NavigationOptions _searchNavigationOptions = new(0, 0, 0);
+    private NavigationOptions _historyNavigationOptions = new(0, 0, 0);
+    private bool _updatingNavigationOptions;
     private readonly List<FeedCategorySelection> _selectedFeedCategories = [];
     private readonly List<string> _selectedFeedGroups = [];
     private readonly AudioPlaylistExportService _playlistExportService = new();
@@ -1334,27 +1338,89 @@ public partial class MainWindow : Window
 
     private void SearchNavigationButton_Click(object sender, RoutedEventArgs e)
     {
-        SetNavigationMode(NavigationMode.Search);
+        SetNavigationMode(NavigationMode.Search, preserveSelections: true);
         NavigationSearchTextBox.Focus();
     }
 
-    private void HistoryNavigationButton_Click(object sender, RoutedEventArgs e) =>
-        SetNavigationMode(NavigationMode.History);
-
-    private void SetNavigationMode(NavigationMode mode)
+    private void HistoryNavigationButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_navigationMode == NavigationMode.History)
+        {
+            SetNavigationMode(_navigationModeBeforeHistory, preserveSelections: true);
+        }
+        else
+        {
+            _navigationModeBeforeHistory = _navigationMode;
+            SetNavigationMode(NavigationMode.History, preserveSelections: true);
+        }
+    }
+
+    private void SetNavigationMode(NavigationMode mode, bool preserveSelections = false)
+    {
+        ApplyNavigationMode(mode, preserveSelections);
+        BuildNavigationTree();
+        UpdateFilter();
+    }
+
+    private void ApplyNavigationMode(NavigationMode mode, bool preserveSelections)
+    {
+        var modeChanged = _navigationMode != mode;
+        if (modeChanged)
+        {
+            var options = new NavigationOptions(
+                NavigationSortComboBox.SelectedIndex,
+                NavigationAgeComboBox.SelectedIndex,
+                NavigationConsumptionComboBox.SelectedIndex);
+            if (_navigationMode == NavigationMode.Search)
+            {
+                _searchNavigationOptions = options;
+            }
+            else if (_navigationMode == NavigationMode.History)
+            {
+                _historyNavigationOptions = options;
+            }
+        }
+
         _navigationMode = mode;
-        _selectedFeedCategories.Clear();
-        _selectedFeedGroups.Clear();
+        if (!preserveSelections)
+        {
+            _selectedFeedCategories.Clear();
+            _selectedFeedGroups.Clear();
+        }
+
+        if (modeChanged && mode is (NavigationMode.Search or NavigationMode.History))
+        {
+            var options = mode == NavigationMode.Search ? _searchNavigationOptions : _historyNavigationOptions;
+            _updatingNavigationOptions = true;
+            try
+            {
+                NavigationSortComboBox.SelectedIndex = options.SortIndex;
+                NavigationAgeComboBox.SelectedIndex = options.AgeIndex;
+                NavigationConsumptionComboBox.SelectedIndex = options.ActivityIndex;
+            }
+            finally
+            {
+                _updatingNavigationOptions = false;
+            }
+        }
+
         SearchOptionsPanel.Visibility = mode is NavigationMode.Search or NavigationMode.History
             ? Visibility.Visible
             : Visibility.Collapsed;
-        BuildNavigationTree();
         NavigationSearchTextBox.Visibility = mode == NavigationMode.Search
             ? Visibility.Visible
             : Visibility.Collapsed;
-        UpdateFilter();
+        NavigationOptionsDescriptionText.Text = mode == NavigationMode.History
+            ? "History ignores other library filters. Use these options to narrow the results."
+            : "Search ignores other library filters. Use these options to narrow the results.";
+        HistoryNavigationButton.Content = mode == NavigationMode.History
+            ? "View and listening history  ▾"
+            : "View and listening history  ▸";
+        FilterMenuButton.IsEnabled = mode is not (NavigationMode.Search or NavigationMode.History);
+        SortMenuButton.IsEnabled = mode is not (NavigationMode.Search or NavigationMode.History);
     }
+
+    private readonly record struct NavigationOptions(int SortIndex, int AgeIndex, int ActivityIndex);
 
     private void NavigationSearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
     {
@@ -1366,7 +1432,7 @@ public partial class MainWindow : Window
 
     private void NavigationOptions_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_navigationMode is NavigationMode.Search or NavigationMode.History)
+        if (!_updatingNavigationOptions && _navigationMode is (NavigationMode.Search or NavigationMode.History))
         {
             UpdateFilter();
         }
@@ -1514,8 +1580,9 @@ public partial class MainWindow : Window
 
     private void SelectFeedCategory(FeedCategorySelection selection, bool addToSelection)
     {
-        _navigationMode = NavigationMode.AllFeeds;
-        if (!addToSelection)
+        var wasSearchOrHistory = _navigationMode is NavigationMode.Search or NavigationMode.History;
+        ApplyNavigationMode(NavigationMode.AllFeeds, preserveSelections: true);
+        if (!addToSelection || wasSearchOrHistory)
         {
             _selectedFeedCategories.Clear();
             _selectedFeedGroups.Clear();
@@ -1526,15 +1593,15 @@ public partial class MainWindow : Window
             _selectedFeedCategories.Add(selection);
         }
 
-        SearchOptionsPanel.Visibility = Visibility.Collapsed;
         BuildNavigationTree();
         UpdateFilter();
     }
 
     private void SelectFeedGroup(string group, bool addToSelection)
     {
-        _navigationMode = NavigationMode.AllFeeds;
-        if (!addToSelection)
+        var wasSearchOrHistory = _navigationMode is NavigationMode.Search or NavigationMode.History;
+        ApplyNavigationMode(NavigationMode.AllFeeds, preserveSelections: true);
+        if (!addToSelection || wasSearchOrHistory)
         {
             _selectedFeedCategories.Clear();
             _selectedFeedGroups.Clear();
@@ -1545,7 +1612,6 @@ public partial class MainWindow : Window
             _selectedFeedGroups.Add(group);
         }
 
-        SearchOptionsPanel.Visibility = Visibility.Collapsed;
         BuildNavigationTree();
         UpdateFilter();
     }
@@ -1555,15 +1621,16 @@ public partial class MainWindow : Window
         string.Equals(left.Category, right.Category, StringComparison.OrdinalIgnoreCase);
 
     private bool IsFeedGroupSelected(string group) =>
+        _navigationMode is not (NavigationMode.Search or NavigationMode.History) &&
         _selectedFeedGroups.Contains(group, StringComparer.OrdinalIgnoreCase);
 
     private bool IsFeedSelected(ArticleAudio feed) =>
-        _selectedFeedCategories.Any(selection =>
+        _navigationMode is not (NavigationMode.Search or NavigationMode.History) && _selectedFeedCategories.Any(selection =>
             selection.FeedIdentity.Equals(GetFeedIdentity(feed), StringComparison.OrdinalIgnoreCase) &&
             selection.Category is null);
 
     private bool IsFeedCategorySelected(ArticleAudio feed, string category) =>
-        _selectedFeedCategories.Any(selection =>
+        _navigationMode is not (NavigationMode.Search or NavigationMode.History) && _selectedFeedCategories.Any(selection =>
             selection.FeedIdentity.Equals(GetFeedIdentity(feed), StringComparison.OrdinalIgnoreCase) &&
             (selection.Category is null ||
              selection.Category.Equals(category, StringComparison.OrdinalIgnoreCase)));
@@ -4256,16 +4323,17 @@ public partial class MainWindow : Window
         }
 
         view.Filter = item => item is ArticleAudio article &&
-            (!UnplayedOnlyMenuItem.IsChecked || !article.IsPlayed || article.IsStarred ||
-             _deferredUnreadFilterPaths.Contains(article.FilePath)) &&
-            (!StarredOnlyMenuItem.IsChecked || article.IsStarred) &&
-            (!FavoriteCategoriesOnlyMenuItem.IsChecked || article.IsFavoriteCategory) &&
-            (_selectedFeedCategories.Count == 0 && _selectedFeedGroups.Count == 0 ||
-             _selectedFeedCategories.Any(selection =>
-                 selection.FeedIdentity.Equals(GetFeedIdentity(article), StringComparison.OrdinalIgnoreCase) &&
-                 (selection.Category is null || article.Categories.Any(category =>
-                     category.Equals(selection.Category, StringComparison.OrdinalIgnoreCase)))) ||
-             _selectedFeedGroups.Contains(GetConfiguredFeedGroup(article), StringComparer.OrdinalIgnoreCase)) &&
+            (applyHistoryOptions ||
+             ((!UnplayedOnlyMenuItem.IsChecked || !article.IsPlayed || article.IsStarred ||
+               _deferredUnreadFilterPaths.Contains(article.FilePath)) &&
+              (!StarredOnlyMenuItem.IsChecked || article.IsStarred) &&
+              (!FavoriteCategoriesOnlyMenuItem.IsChecked || article.IsFavoriteCategory) &&
+              (_selectedFeedCategories.Count == 0 && _selectedFeedGroups.Count == 0 ||
+               _selectedFeedCategories.Any(selection =>
+                   selection.FeedIdentity.Equals(GetFeedIdentity(article), StringComparison.OrdinalIgnoreCase) &&
+                   (selection.Category is null || article.Categories.Any(category =>
+                       category.Equals(selection.Category, StringComparison.OrdinalIgnoreCase)))) ||
+               _selectedFeedGroups.Contains(GetConfiguredFeedGroup(article), StringComparer.OrdinalIgnoreCase)))) &&
             (_navigationMode != NavigationMode.Starred || article.IsStarred) &&
             (_navigationMode != NavigationMode.Favorites || article.IsFavoriteCategory) &&
             (_navigationMode != NavigationMode.History || article.LastActivityAt.HasValue) &&

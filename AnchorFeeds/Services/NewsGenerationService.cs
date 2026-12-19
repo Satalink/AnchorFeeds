@@ -18,7 +18,7 @@ public sealed class NewsGenerationService(
     private const int MaxNewArticlesPerFeedPerUpdate = 100;
     private const string EdgeTtsEngineName = "Edge TTS";
     private const string WindowsSpeechEngineName = "Windows Speech";
-    private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(45) };
+    private static readonly HttpClient HttpClient = new() { Timeout = Timeout.InfiniteTimeSpan };
     private readonly FeedUpdateStateService _feedUpdateState = new(settings.FeedSources);
     private readonly DateTimeOffset _schedulerStartedAt = DateTimeOffset.UtcNow;
     private readonly Dictionary<string, DateTimeOffset> _lastFeedAttempts = new(StringComparer.OrdinalIgnoreCase);
@@ -102,7 +102,7 @@ public sealed class NewsGenerationService(
             }
             try
             {
-                xml = await HttpClient.GetStringAsync(feedUri, cancellationToken);
+                xml = await FetchFeedAsync(feedUri, settings.FeedRequestTimeoutSeconds, cancellationToken);
             }
             catch (HttpRequestException ex)
             {
@@ -361,6 +361,20 @@ public sealed class NewsGenerationService(
                 ? $"Generation complete. Created {generated} new article(s)."
                 : $"Generation complete. Created {generated} new article(s); skipped {failedFeeds.Count} feed(s).");
         return (generated, failedFeeds, mediaWarnings);
+    }
+
+    private static async Task<string> FetchFeedAsync(Uri feedUri, int timeoutSeconds, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+        try
+        {
+            return await HttpClient.GetStringAsync(feedUri, timeout.Token);
+        }
+        catch (OperationCanceledException ex) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Fetching feed '{feedUri}' timed out after {timeoutSeconds} seconds.", ex);
+        }
     }
 
     private static bool MatchesArticle(ArticleAudio target, NewsArticle article, string feedHost) =>

@@ -140,6 +140,7 @@ public partial class SettingsWindow : Window
         RetentionTextBox.Text = settings.Retention;
         StarredRetentionTextBox.Text = settings.StarredRetention;
         FavoritesRetentionTextBox.Text = settings.FavoritesRetention;
+        FeedRequestTimeoutTextBox.Text = settings.FeedRequestTimeoutSeconds.ToString(CultureInfo.InvariantCulture);
         var feedUpdateInterval = string.IsNullOrWhiteSpace(settings.FeedUpdateInterval)
             ? "Manual only"
             : settings.FeedUpdateInterval.Trim();
@@ -478,6 +479,12 @@ public partial class SettingsWindow : Window
                 throw new InvalidDataException("Select a supported MP3 bitrate.");
             }
 
+            if (!int.TryParse(FeedRequestTimeoutTextBox.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var feedRequestTimeoutSeconds) ||
+                feedRequestTimeoutSeconds is < 1 or > AppSettings.MaxFeedRequestTimeoutSeconds)
+            {
+                throw new InvalidDataException($"Feed download timeout must be a whole number between 1 and {AppSettings.MaxFeedRequestTimeoutSeconds} seconds.");
+            }
+
             if (FeedUpdateIntervalComboBox.SelectedItem is not ComboBoxItem { Content: string feedUpdateInterval })
             {
                 throw new InvalidDataException("Select a feed update polling interval.");
@@ -624,6 +631,7 @@ public partial class SettingsWindow : Window
                 ArticleListWidthRatio = _settings.ArticleListWidthRatio,
                 ArticleImageHeightRatio = _settings.ArticleImageHeightRatio,
                 Mp3BitrateKbps = mp3BitrateKbps,
+                FeedRequestTimeoutSeconds = feedRequestTimeoutSeconds,
                 TtsEngine = TtsEngineComboBox.SelectedItem is ComboBoxItem { Tag: string ttsEngine }
                     ? ttsEngine
                     : throw new InvalidDataException("Select a speech engine."),

@@ -90,7 +90,7 @@ In VS Code, **Ctrl+Shift+B** publishes without the MSI. **Alt+Shift+B** prompts 
 
 The pane beside the Feed Library filters by one or more sources and categories. **All feeds** clears selections. Expand **Sources** to pick a feed or its categories. Click to replace the selection; hold **Ctrl** to add more. Its divider position and collapsed state are saved and restored.
 
-**Search** and **View and listening history** show results in the Feed Library. Their controls sort results and filter by the last view or listen time and by activity type. An article can be both viewed and listened to; the time filter always uses the latest of either activity. Other library filters, such as **Unread only**, still apply.
+**Search** and **View and listening history** show results in the Feed Library and ignore other library filters, such as **Unread only** and source selections. Each has its own controls to sort results and filter by the last view or listen time and by activity type. An article can be both viewed and listened to; the time filter always uses the latest of either activity. Click History again to return to the previous view and filters.
 
 #### Marking, deleting and rebuilding
 
@@ -177,6 +177,7 @@ Configure when the desktop ticker appears, headline click actions, favorite noti
 
 ### Audio
 
+- **Feed download timeout:** maximum seconds to wait for each RSS/Atom feed during an update, default 45. Increase it for a slow connection. It does not set a timeout for speech synthesis. Stored as `feed_request_timeout_seconds`.
 - **Voices:** grouped by language and country, with the system locale expanded first. Select several with their checkboxes and preview with **Sample** (it spins while generating and highlights while playing). New articles rotate through the selected voices; if edge-tts returns no audio, the other selected voices are tried before failing. With none configured, the app defaults to Guy and Jenny for en-US, or one female and one male voice for the system locale (falling back to the system language), a practical rather than popularity-based default.
 - **MP3 bitrate:** **Default** and 48 kbps use Edge TTS's native 24 kHz mono output without FFmpeg. 96, 128, 160, 192, 256 and 320 kbps re-encode new files with FFmpeg.
 - **Scan mode countdown**, **Auto Play Next** (default `true`) and the mark-as-played rule.

@@ -151,6 +151,11 @@ public sealed class AppSettings
     [YamlMember(Alias = "mp3_bitrate_kbps")]
     public int Mp3BitrateKbps { get; set; }
 
+    public const int MaxFeedRequestTimeoutSeconds = int.MaxValue / 1000;
+
+    [YamlMember(Alias = "feed_request_timeout_seconds")]
+    public int FeedRequestTimeoutSeconds { get; set; } = 45;
+
     public const string EdgeTtsEngine = "edge_tts";
     public const string EdgeTtsOnlyEngine = "edge_tts_only";
     public const string WindowsSpeechEngine = "windows";
@@ -283,6 +288,11 @@ public sealed class AppSettings
         if (Mp3BitrateKbps is not (0 or 48 or 96 or 128 or 160 or 192 or 256 or 320))
         {
             throw new InvalidDataException("mp3_bitrate_kbps must be 0 (Edge TTS default), 48, 96, 128, 160, 192, 256, or 320.");
+        }
+
+        if (FeedRequestTimeoutSeconds is < 1 or > MaxFeedRequestTimeoutSeconds)
+        {
+            throw new InvalidDataException($"feed_request_timeout_seconds must be between 1 and {MaxFeedRequestTimeoutSeconds}.");
         }
 
         if (TtsEngine is not (EdgeTtsEngine or EdgeTtsOnlyEngine or WindowsSpeechEngine))
