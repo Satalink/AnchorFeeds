@@ -468,7 +468,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Banned words and phrases" FontWeight="SemiBold" />
+                            <TextBlock Text="Blocked words and phrases" FontWeight="SemiBold" />
                             <Button Style="{StaticResource HelpButtonStyle}"
                                     ToolTip="New feed items whose title or text contain any of these whole words or phrases are skipped. Type a word or phrase and press Enter or comma. Existing library items are not deleted." />
                         </StackPanel>

@@ -174,7 +174,7 @@ Open **Settings** with the cog. Changes are saved to the selected settings desti
 
 - Configure each RSS/Atom source independently: name, link, group/category, and update period. Each feed can inherit the global interval, use a fixed interval, or be **Manual only**. Manual **Update Feeds** checks every source.
 - Favorite and blocked categories are managed per feed from article context menus and the feed properties gear.
-- Banned, favorite and starred words and phrases are edited here.
+- Blocked, favorite and starred words and phrases are edited here.
 - Structured feed settings are stored in `feed_sources`.
 
 ### Audio
