@@ -9,6 +9,9 @@ public sealed class AudioLibraryService
     public const string ErrorMarkerFileName = "body.error.txt";
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly object StateCommitSync = new();
+    private static readonly Dictionary<string, long> CommittedStateVersions = new(StringComparer.OrdinalIgnoreCase);
+    private static long _nextStateVersion;
     private readonly AppSettings _settings;
     private readonly FeedCategoryPreferencesService _categoryPreferences;
     private readonly string _outputDirectory;
@@ -188,6 +191,15 @@ public sealed class AudioLibraryService
         Save();
     }
 
+    public Task MarkPlayedAsync(ArticleAudio article)
+    {
+        article.IsPlayed = true;
+        article.PlayedAt = DateTime.Now;
+        _savedEntries[article.FilePath] = ToState(article);
+        var (state, version) = CaptureState();
+        return Task.Run(() => WriteState(state, version));
+    }
+
     public int MarkAllPlayed(IEnumerable<ArticleAudio> articles)
     {
         ArgumentNullException.ThrowIfNull(articles);
@@ -320,13 +332,39 @@ public sealed class AudioLibraryService
 
     public void Save()
     {
-        var state = new LibraryState
+        var (state, version) = CaptureState();
+        WriteState(state, version);
+    }
+
+    private (LibraryState State, long Version) CaptureState() =>
+        (new LibraryState { Entries = _savedEntries.Values.ToList() },
+            Interlocked.Increment(ref _nextStateVersion));
+
+    private void WriteState(LibraryState state, long version)
+    {
+        var tempPath = $"{_statePath}.{Guid.NewGuid():N}.tmp";
+        try
         {
-            Entries = _savedEntries.Values.ToList()
-        };
-        var tempPath = _statePath + ".tmp";
-        File.WriteAllText(tempPath, JsonSerializer.Serialize(state, JsonOptions));
-        File.Move(tempPath, _statePath, true);
+            using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, state, JsonOptions);
+            }
+            lock (StateCommitSync)
+            {
+                if (!CommittedStateVersions.TryGetValue(_statePath, out var committed) || version > committed)
+                {
+                    File.Move(tempPath, _statePath, true);
+                    CommittedStateVersions[_statePath] = version;
+                }
+            }
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
+        }
     }
 
     private Dictionary<string, LibraryEntryState> LoadSavedEntries()
@@ -490,7 +528,7 @@ public sealed class AudioLibraryService
         TitleAudioPath = article.TitleAudioPath,
         TitleAudioEngine = article.TitleAudioEngine,
         BodyAudioEngine = article.BodyAudioEngine,
-        Categories = article.Categories,
+        Categories = article.Categories.ToList(),
         CachedImagePath = article.CachedImagePath,
         ArticleFolderPath = article.ArticleFolderPath,
         Title = article.Title,

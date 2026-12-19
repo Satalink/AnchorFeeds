@@ -14,6 +14,8 @@ public sealed class TrayIconService : IDisposable
     private readonly Action _open;
     private readonly Action _exit;
     private Icon? _currentIcon;
+    private int? _lastUnreadCount;
+    private bool? _hasUnreadBadge;
     private bool _disposed;
 
     public TrayIconService(Action open, Action exit)
@@ -55,16 +57,26 @@ public sealed class TrayIconService : IDisposable
     public void SetUnreadCount(int unreadCount)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_lastUnreadCount == unreadCount)
+        {
+            return;
+        }
 
         var tooltip = unreadCount > 0
             ? $"AnchorFeeds - {unreadCount} unread articles"
             : "AnchorFeeds";
         _notifyIcon.Text = tooltip.Length <= 63 ? tooltip : $"{tooltip[..60]}...";
 
-        var updatedIcon = CreateIcon(unreadCount > 0);
-        _notifyIcon.Icon = updatedIcon;
-        _currentIcon?.Dispose();
-        _currentIcon = updatedIcon;
+        var hasUnreadBadge = unreadCount > 0;
+        if (_hasUnreadBadge != hasUnreadBadge)
+        {
+            var updatedIcon = CreateIcon(hasUnreadBadge);
+            _notifyIcon.Icon = updatedIcon;
+            _currentIcon?.Dispose();
+            _currentIcon = updatedIcon;
+            _hasUnreadBadge = hasUnreadBadge;
+        }
+        _lastUnreadCount = unreadCount;
     }
 
     private static Icon CreateIcon(bool showUnreadBadge)

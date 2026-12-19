@@ -370,6 +370,10 @@ public partial class TickerWindow : Window
 
     public void SetArticles(IReadOnlyList<ArticleAudio> articles, bool removeMissingImmediately = false)
     {
+        if (articles.Count > 0)
+        {
+            CancelAutoHide();
+        }
         _autoHideArticleIndex = -1;
         if (!IsVisible || articles.Count == 0 ||
             (removeMissingImmediately && _articles.Any(existing =>

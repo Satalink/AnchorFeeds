@@ -141,6 +141,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _articleListReadTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private int? _articleListFirstVisibleIndex;
     private bool _batchingScrolledReadUpdates;
+    private bool _tickerFilterRefreshPending;
     private bool _playBodyAudioOnNextSelection;
     private bool _initializing;
     private bool _syncingUnplayedFilter;
@@ -346,7 +347,14 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        IsVisibleChanged += (_, _) => UpdateAudioGenerationThrottle();
+        IsVisibleChanged += (_, _) =>
+        {
+            UpdateAudioGenerationThrottle();
+            if (IsVisible && WindowState != WindowState.Minimized)
+            {
+                EnsureTickerFilterCurrent();
+            }
+        };
         ArticleList.AddHandler(ScrollBar.ScrollEvent, new ScrollEventHandler(ArticleList_ScrollBarScroll), true);
         _articleListReadTimer.Tick += (_, _) => ApplyScrolledArticleReadState();
         DiagnosticLog.Write("Startup", "Main window initialization started.");
@@ -933,6 +941,7 @@ public partial class MainWindow : Window
     {
         try
         {
+            EnsureTickerFilterCurrent();
             var visibleArticles = System.Windows.Data.CollectionViewSource
                 .GetDefaultView(_library.Items)
                 .Cast<ArticleAudio>()
@@ -1092,6 +1101,7 @@ public partial class MainWindow : Window
             ThemeService.Apply(_settings.AppearanceTheme);
             ApplyInterfaceTypography();
             UpdateScanModeButton();
+            _library.Save();
             _library = new AudioLibraryService(_settings, AppContext.BaseDirectory, _feedCategoryPreferences);
             _library.Refresh();
             _generator = new NewsGenerationService(
@@ -1698,6 +1708,7 @@ public partial class MainWindow : Window
 
     private async Task ExportVisibleLibraryAsync(bool includeBodies)
     {
+        EnsureTickerFilterCurrent();
         var view = System.Windows.Data.CollectionViewSource.GetDefaultView(_library.Items);
         var visibleArticles = view.Cast<ArticleAudio>().ToList();
         if (visibleArticles.Count == 0)
@@ -3696,6 +3707,7 @@ public partial class MainWindow : Window
 
     private void PlayButton_Click(object sender, RoutedEventArgs e)
     {
+        EnsureTickerFilterCurrent();
         PlaySelected(allowUnmute: sender is Button);
     }
 
@@ -3853,6 +3865,7 @@ public partial class MainWindow : Window
 
     private void NextButton_Click(object sender, RoutedEventArgs e)
     {
+        EnsureTickerFilterCurrent();
         if (ArticleList.Items.Count == 0)
         {
             return;
@@ -3873,6 +3886,7 @@ public partial class MainWindow : Window
 
     private void PreviousButton_Click(object sender, RoutedEventArgs e)
     {
+        EnsureTickerFilterCurrent();
         if (ArticleList.Items.Count == 0)
         {
             return;
@@ -4322,6 +4336,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        _tickerFilterRefreshPending = false;
         var view = System.Windows.Data.CollectionViewSource.GetDefaultView(_library.Items);
         var navigationSort = GetSelectedTag(NavigationSortComboBox, "recent");
         var ageFilter = GetSelectedTag(NavigationAgeComboBox, "any");
@@ -4802,6 +4817,7 @@ public partial class MainWindow : Window
 
     private ArticleAudio? FindNextArticle(bool wrap)
     {
+        EnsureTickerFilterCurrent();
         var view = System.Windows.Data.CollectionViewSource.GetDefaultView(_library.Items);
         var visibleItems = view.Cast<ArticleAudio>().ToList();
         if (visibleItems.Count < 2)
@@ -4829,6 +4845,7 @@ public partial class MainWindow : Window
 
     private ArticleAudio? FindPreviousArticle()
     {
+        EnsureTickerFilterCurrent();
         var view = System.Windows.Data.CollectionViewSource.GetDefaultView(_library.Items);
         var visibleItems = view.Cast<ArticleAudio>().ToList();
         if (visibleItems.Count < 2)
@@ -4905,6 +4922,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        var configureTicker = _tickerWindow is null || !_tickerWindow.IsVisible || removeExcludedArticles;
         if (_tickerWindow is null)
         {
             _tickerWindow = new TickerWindow();
@@ -4961,7 +4979,10 @@ public partial class MainWindow : Window
             };
         }
 
-        _tickerWindow.Configure(_settings.Ticker);
+        if (configureTicker)
+        {
+            _tickerWindow.Configure(_settings.Ticker);
+        }
         _tickerWindow.SetArticles(articles, removeExcludedArticles);
         if (!_tickerWindow.IsVisible)
         {
@@ -5070,7 +5091,7 @@ public partial class MainWindow : Window
         ArticleList.ScrollIntoView(target);
     }
 
-    private void DismissArticleFromTicker(ArticleAudio article, bool delete)
+    private async void DismissArticleFromTicker(ArticleAudio article, bool delete)
     {
         var target = _library.Items.FirstOrDefault(existing =>
             existing.FilePath.Equals(article.FilePath, StringComparison.OrdinalIgnoreCase));
@@ -5083,9 +5104,23 @@ public partial class MainWindow : Window
         {
             if (!delete)
             {
-                _library.MarkPlayed(target);
                 _deferredUnreadFilterPaths.Remove(target.FilePath);
-                UpdateFilter();
+                var save = _library.MarkPlayedAsync(target);
+                try
+                {
+                    if (IsVisible && WindowState != WindowState.Minimized)
+                    {
+                        UpdateFilter();
+                    }
+                    else
+                    {
+                        _tickerFilterRefreshPending = true;
+                    }
+                }
+                finally
+                {
+                    await save;
+                }
                 return;
             }
 
@@ -5182,8 +5217,20 @@ public partial class MainWindow : Window
         }
         else
         {
+            if (IsVisible)
+            {
+                EnsureTickerFilterCurrent();
+            }
             _tickerSuppressed = false;
             UpdateTickerVisibility();
+        }
+    }
+
+    private void EnsureTickerFilterCurrent()
+    {
+        if (_tickerFilterRefreshPending)
+        {
+            UpdateFilter();
         }
     }
 
