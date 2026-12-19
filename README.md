@@ -117,6 +117,7 @@ In **Settings > Ticker**, enable the ticker for a minimized window, when closed 
 
 - **Move and resize:** drag the control panel at the right up or down to snap the ticker to the nearest desktop edge. Drag the thin edge facing the desktop to change its height. Position and height are saved.
 - **Ticker controls:** pause/resume scrolling, close the ticker, cycle through five scroll speeds, or mute/unmute title narration. Closing the ticker hides it until the main window is restored.
+- When a new headline arrives and there is room after the current rotation, scrolling pauses briefly while it slides in from the right.
 - **Headlines:** hover to pause scrolling, or drag horizontally to browse. Each headline has buttons to play its body audio, mark it read, or delete it. Left and right clicks can each be configured to open the article in the app or browser, play its body in the app or ticker, or mark it read.
 - **Options:** adjust the font, height, speed and position in Ticker settings. You can also mark articles read when their titles finish playing and choose a Windows notification or sound for new favorite articles while the ticker is active.
 
@@ -211,5 +212,7 @@ Configure when the desktop ticker appears, headline click actions, favorite noti
 | Article audio and images | The configured media output directory |
 
 Only one settings source is active at a time. If a registry settings document exists it takes precedence at startup, and any adjacent `settings.yaml` is deleted. Switching off Portable Mode saves the settings to the registry and deletes `settings.yaml`; switching it back recreates `settings.yaml` and removes the registry settings. Publish output includes `settings.yaml` for first-run portable use, so publishing can recreate it while registry mode is active; the app deletes that copy on its next startup.
+
+Unrecognized settings are ignored when loading. Saving all settings rewrites the document and removes unrecognized properties; invalid values for recognized settings still cause an error.
 
 Only one AnchorFeeds instance runs per Windows user; launching again restores the existing window. The app creates the library-state and media output directories when needed. The article-list divider is saved as `article_list_width_ratio` and the image/text divider as `article_image_height_ratio` in `settings.yaml`; neither appears in the settings window.

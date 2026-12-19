@@ -29,6 +29,7 @@ public partial class TickerWindow : Window
     private const double HeightStep = 8;
     private const double DragThreshold = 5;
     private const double InitialScrollSpeedMultiplier = 4;
+    private const double ArticleInsertionSpeed = 900;
 
     private bool _dragPending;
     private bool _movePending;
@@ -47,11 +48,14 @@ public partial class TickerWindow : Window
     private readonly MediaPlayer _titlePlayer = new();
     private readonly MediaPlayer _bodyPlayer = new();
     private readonly Queue<ArticleAudio> _titleQueue = new();
+    private readonly Queue<ArticleAudio> _insertionQueue = new();
     private readonly HashSet<ArticleAudio> _announced = [];
     private readonly Dictionary<ArticleAudio, Border> _itemPlayButtons = [];
     private readonly Dictionary<ArticleAudio, Border> _itemHighlights = [];
     private readonly Dictionary<ArticleAudio, Border> _itemDimmers = [];
     private IReadOnlyList<ArticleAudio>? _pendingArticles;
+    private ArticleAudio? _insertingArticle;
+    private TranslateTransform? _insertionTransform;
     private int _autoHideArticleIndex = -1;
     private bool _markReadOnTitle;
     private string _clickAction = TickerSettings.ClickPlayBodyAudio;
@@ -185,7 +189,10 @@ public partial class TickerWindow : Window
         e.Handled = true;
         UpdateSizing();
         BuildControls();
+        var pendingArticles = _pendingArticles;
         RebuildItems(_articles);
+        _pendingArticles = pendingArticles;
+        UpdateInsertionQueue();
         HeightAdjusted?.Invoke(Height);
     }
 
@@ -315,14 +322,87 @@ public partial class TickerWindow : Window
             return;
         }
 
-        // A running rotation is left untouched; changes apply when it wraps around.
         if (_articles.Count == 0 || ItemsPanel.Children.Count == 0)
         {
             RebuildItems(articles);
             return;
         }
 
+        if (_insertingArticle is { } inserting &&
+            !articles.Any(article => article.FilePath.Equals(inserting.FilePath, StringComparison.OrdinalIgnoreCase)))
+        {
+            RemoveInsertingArticle();
+        }
+
         _pendingArticles = articles;
+        UpdateInsertionQueue();
+    }
+
+    private void UpdateInsertionQueue()
+    {
+        _insertionQueue.Clear();
+        if (_pendingArticles is null)
+        {
+            return;
+        }
+
+        var currentPaths = _articles.Select(article => article.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var article in _pendingArticles)
+        {
+            if (currentPaths.Add(article.FilePath))
+            {
+                _insertionQueue.Enqueue(article);
+            }
+        }
+    }
+
+    private void TryStartArticleInsertion()
+    {
+        if (_insertionQueue.Count == 0 ||
+            _offset >= ViewWidth ||
+            _offset + _articles.Count * (_itemWidth + ItemGap) - ItemGap <= 0)
+        {
+            return;
+        }
+
+        var target = _offset + _articles.Count * (_itemWidth + ItemGap);
+        if (target >= ViewWidth)
+        {
+            return;
+        }
+
+        var next = _insertionQueue.Dequeue();
+        _insertingArticle = next;
+        _insertionTransform = new TranslateTransform(ViewWidth - target, 0);
+        next.PropertyChanged += Article_PropertyChanged;
+        var item = CreateItem(next);
+        item.RenderTransform = _insertionTransform;
+        ItemsPanel.Children.Add(item);
+        _articles = _articles.Append(next).ToList();
+        ItemsPanel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+    }
+
+    private void RemoveInsertingArticle()
+    {
+        if (_insertingArticle is not { } article)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(_bodyArticle, article))
+        {
+            StopBody();
+        }
+        article.PropertyChanged -= Article_PropertyChanged;
+        ItemsPanel.Children.RemoveAt(ItemsPanel.Children.Count - 1);
+        _articles = _articles.Where(item => !ReferenceEquals(item, article)).ToList();
+        _announced.Remove(article);
+        _itemPlayButtons.Remove(article);
+        _itemHighlights.Remove(article);
+        _itemDimmers.Remove(article);
+        _insertingArticle = null;
+        _insertionTransform = null;
+        ItemsPanel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
     }
 
     public bool DeferAutoHideUntilScrolled(ArticleAudio? article)
@@ -359,6 +439,9 @@ public partial class TickerWindow : Window
     private void RebuildItems(IReadOnlyList<ArticleAudio> articles)
     {
         _pendingArticles = null;
+        _insertionQueue.Clear();
+        _insertingArticle = null;
+        _insertionTransform = null;
         if (_bodyArticle is not null && !articles.Contains(_bodyArticle))
         {
             StopBody();
@@ -643,6 +726,11 @@ public partial class TickerWindow : Window
         var newlyVisible = false;
         for (var i = 0; i < _articles.Count; i++)
         {
+            if (ReferenceEquals(_articles[i], _insertingArticle))
+            {
+                continue;
+            }
+
             var left = _offset + i * (_itemWidth + ItemGap);
             if (left + _itemWidth > viewWidth)
             {
@@ -973,6 +1061,22 @@ public partial class TickerWindow : Window
         var panelWidth = ItemsPanel.DesiredSize.Width;
         if (_dragging || now < _resumeAt || (_hovering && !_dragResumed) || _paused || _bodyArticle is not null || panelWidth <= 0)
         {
+            return;
+        }
+
+        if (_insertionTransform is null)
+        {
+            TryStartArticleInsertion();
+        }
+        if (_insertionTransform is { } insertion)
+        {
+            insertion.X = Math.Max(0, insertion.X - ArticleInsertionSpeed * Math.Min(delta, 0.1));
+            if (insertion.X == 0)
+            {
+                _insertionTransform = null;
+                _insertingArticle = null;
+                ScanVisibleItems(announce: !_muted);
+            }
             return;
         }
 

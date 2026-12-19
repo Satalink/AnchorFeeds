@@ -11,7 +11,9 @@ public sealed class SettingsService(string settingsPath)
     private const string RegistryPath = @"Software\Satalink\AnchorFeeds";
     private const string RegistryModeValue = "PortableMode";
     private const string RegistrySettingsValue = "SettingsYaml";
-    private readonly IDeserializer _deserializer = new DeserializerBuilder().Build();
+    private readonly IDeserializer _deserializer = new DeserializerBuilder()
+        .IgnoreUnmatchedProperties()
+        .Build();
     private readonly ISerializer _serializer = new SerializerBuilder()
         .ConfigureDefaultValuesHandling(DefaultValuesHandling.OmitNull)
         .Build();
