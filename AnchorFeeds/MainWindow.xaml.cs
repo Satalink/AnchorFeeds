@@ -141,7 +141,6 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _articleListReadTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private int? _articleListFirstVisibleIndex;
     private bool _batchingScrolledReadUpdates;
-    private bool _restoreMuteAfterPlayback;
     private bool _playBodyAudioOnNextSelection;
     private bool _initializing;
     private bool _syncingUnplayedFilter;
@@ -3594,10 +3593,10 @@ public partial class MainWindow : Window
 
     private void PlayButton_Click(object sender, RoutedEventArgs e)
     {
-        PlaySelected(allowTemporaryUnmute: sender is Button);
+        PlaySelected(allowUnmute: sender is Button);
     }
 
-    private void PlaySelected(bool allowTemporaryUnmute = false, bool bodyOnly = false)
+    private void PlaySelected(bool allowUnmute = false, bool bodyOnly = false)
     {
         DiagnosticLog.Write("Playback", $"PlaySelected requested. Selected=\"{(ArticleList.SelectedItem as ArticleAudio)?.Title ?? "(none)"}\", current=\"{_currentArticle?.Title ?? "(none)"}\", segment={_audioSegment}, countdown={_scanCountdownActive}, muted={AudioMuteService.IsMuted}.");
         if (ArticleList.SelectedItem is not ArticleAudio selected)
@@ -3620,14 +3619,12 @@ public partial class MainWindow : Window
 
         if (AudioMuteService.IsMuted)
         {
-            if (!allowTemporaryUnmute)
+            if (!allowUnmute)
             {
                 StatusText.Text = "Audio is muted. Play to unmute.";
                 return;
             }
 
-            _restoreMuteAfterPlayback = true;
-            _stopAfterCurrentArticle = true;
             AudioMuteService.SetMuted(false);
         }
 
@@ -3647,7 +3644,7 @@ public partial class MainWindow : Window
             _currentArticle = selected;
             _playbackStarted = false;
             _scanModeForCurrentArticle = _settings.ScanMode &&
-                !(_settings.FullModeForFavorites && selected.IsFavoriteCategory);
+                !(_settings.FullModeForFavorites && (selected.IsFavoriteCategory || selected.IsStarred));
             NowPlayingTitle.Text = selected.Title;
             CurrentArticleDateTime.Text = selected.DisplayDateTime;
             UpdateSystemMediaTransportControls();
@@ -3678,7 +3675,7 @@ public partial class MainWindow : Window
         _currentArticle = selected;
         _playbackStarted = false;
         _scanModeForCurrentArticle = _settings.ScanMode &&
-            !(_settings.FullModeForFavorites && selected.IsFavoriteCategory);
+            !(_settings.FullModeForFavorites && (selected.IsFavoriteCategory || selected.IsStarred));
         NowPlayingTitle.Text = selected.Title;
         CurrentArticleDateTime.Text = selected.DisplayDateTime;
         UpdateSystemMediaTransportControls();
@@ -3736,22 +3733,9 @@ public partial class MainWindow : Window
     {
         if (!_isPlaying)
         {
-            if (_restoreMuteAfterPlayback)
-            {
-                _restoreMuteAfterPlayback = false;
-                _stopAfterCurrentArticle = false;
-                AudioMuteService.SetMuted(true);
-            }
-
             return;
         }
 
-        var restoreMuteAfterPlayback = _restoreMuteAfterPlayback;
-        _restoreMuteAfterPlayback = false;
-        if (restoreMuteAfterPlayback)
-        {
-            _stopAfterCurrentArticle = false;
-        }
         _scanCountdownTimer.Stop();
         if (!_scanCountdownActive)
         {
@@ -3762,10 +3746,6 @@ public partial class MainWindow : Window
         UpdateArticleMediaLayout();
         StatusText.Text = "Paused.";
         UpdateSystemMediaTransportControls();
-        if (restoreMuteAfterPlayback)
-        {
-            AudioMuteService.SetMuted(true);
-        }
     }
 
     private void NextButton_Click(object sender, RoutedEventArgs e)
@@ -3910,7 +3890,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            if (_scanModeForCurrentArticle && !_restoreMuteAfterPlayback)
+            if (_scanModeForCurrentArticle)
             {
                 StartScanCountdown();
             }
@@ -3981,8 +3961,6 @@ public partial class MainWindow : Window
 
     private void CompleteCurrentArticle(bool scanMode)
     {
-        var restoreMuteAfterPlayback = _restoreMuteAfterPlayback;
-        _restoreMuteAfterPlayback = false;
         _isPlaying = false;
         _positionTimer.Stop();
         _scanCountdownTimer.Stop();
@@ -3998,8 +3976,7 @@ public partial class MainWindow : Window
         UpdateArticleMediaLayout();
         var stopAfterCurrentArticle = _stopAfterCurrentArticle;
         _stopAfterCurrentArticle = false;
-        var shouldAdvance = !restoreMuteAfterPlayback &&
-            (scanMode || _settings.AutoPlayNext);
+        var shouldAdvance = scanMode || _settings.AutoPlayNext;
         var nextArticle = shouldAdvance && !stopAfterCurrentArticle
             ? FindNextArticle(wrap: false)
             : null;
@@ -4014,11 +3991,6 @@ public partial class MainWindow : Window
         }
         PositionSlider.Value = scanMode ? 0 : PositionSlider.Maximum;
         UpdateCurrentState();
-        if (restoreMuteAfterPlayback)
-        {
-            AudioMuteService.SetMuted(true);
-        }
-
         if (nextArticle is not null)
         {
             if (!AudioMuteService.IsMuted)
@@ -4043,14 +4015,8 @@ public partial class MainWindow : Window
         _scanCountdownTimer.Stop();
         _scanCountdownActive = false;
         _audioSegment = AudioSegment.None;
-        var restoreMuteAfterPlayback = _restoreMuteAfterPlayback;
-        _restoreMuteAfterPlayback = false;
         ScanCountdownOverlay.Visibility = Visibility.Collapsed;
         UpdateArticleMediaLayout();
-        if (restoreMuteAfterPlayback)
-        {
-            AudioMuteService.SetMuted(true);
-        }
         StatusText.Text = $"{(failedSegment == AudioSegment.Title ? "Title playback" : "Playback")} failed: {e.ErrorException.Message}";
         UpdateSystemMediaTransportControls();
         MessageBox.Show(

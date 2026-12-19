@@ -69,6 +69,8 @@ In VS Code, **Ctrl+Shift+B** publishes without the MSI. **Alt+Shift+B** prompts 
 - Click the Scan/Full icon to switch modes; the choice is remembered.
   - **Scan mode** (default): plays the title, shows a countdown over the image, then advances to the next visible article regardless of Auto Play Next. Click the countdown to play the body instead. Click the image when no countdown is visible to open the source in a browser. Configure the countdown in Audio settings: 0 (skip), 3, 5, 7, 10, 15, 20, 30 or 60 seconds.
   - **Full mode**: plays the title then the body. **Auto Play Next** decides whether playback continues afterwards.
+- In Scan mode, the Full mode override in settings plays starred articles and articles matching favorite categories or phrases in Full mode.
+- Clicking Play while muted unmutes audio and follows the selected mode. Audio stays unmuted until muted again.
 - A page-flip sound plays after an article ends, before the next one starts. It is not included in the MP3 files.
 - Opening an article in a browser skips auto-advance once when that article finishes.
 - The divider between the article list and player can be dragged. When both image and text are visible, their horizontal divider can also be dragged.

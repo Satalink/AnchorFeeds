@@ -582,8 +582,8 @@
                             <ComboBoxItem Content="60 seconds" Tag="60" />
                         </ComboBox>
                         <CheckBox x:Name="FullModeForFavoritesCheckBox"
-                                  Content="Read favorite category articles in Full mode while Scan mode is on"
-                                  ToolTip="When Scan mode is active, articles in a favorited category play their full body after the title instead of advancing after the countdown."
+                                  Content="Read starred and favorite articles in Full mode while Scan mode is on"
+                                  ToolTip="When Scan mode is active, starred articles and articles matching favorite categories or phrases play their full body after the title instead of advancing after the countdown."
                                   Margin="0,0,0,12" />
                         </StackPanel>
                         </Grid>
