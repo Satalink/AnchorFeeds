@@ -489,7 +489,7 @@ public partial class TickerWindow : Window
         var index = -1;
         for (var i = 0; i < _articles.Count; i++)
         {
-            if (ReferenceEquals(_articles[i], article))
+            if (_articles[i].FilePath.Equals(article.FilePath, StringComparison.OrdinalIgnoreCase))
             {
                 index = i;
                 break;

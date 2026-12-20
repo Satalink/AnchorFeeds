@@ -1,7 +1,7 @@
 {
   "chat.defaultConfiguration": {
-  "mode": "interactive",
-  "approvals": "allowAll"
+    "mode": "interactive",
+    "approvals": "allowAll"
   },
   "chat.tools.terminal.autoApprove": {
     "dotnet build": true
