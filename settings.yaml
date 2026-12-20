@@ -2,8 +2,8 @@ feeds:
 - https://moxie.foxnews.com/google-publisher/latest.xml
 - https://www.redstate.com/feed/
 - https://www.thegatewaypundit.com/feed/
-output_dir: C:\Scripts\ai-newscast\AnchorFeeds\bin\Release\net10.0-windows\win-x64\publish\audio
-final_output: C:\Scripts\ai-newscast\AnchorFeeds\bin\Release\net10.0-windows\win-x64\publish\audio\{feed}_{title}\
+output_dir: C:\Scripts\anchorfeeds\AnchorFeeds\bin\Release\net10.0-windows\win-x64\publish\audio
+final_output: C:\Scripts\anchorfeeds\AnchorFeeds\bin\Release\net10.0-windows\win-x64\publish\audio\{feed}_{title}\
 retention: 12 Hours
 feed_update_interval: 15 minutes
 mark_as_played: when_ended_or_skipped
