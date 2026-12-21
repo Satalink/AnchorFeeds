@@ -98,6 +98,9 @@ public partial class SettingsWindow : Window
         TickerWhenMinimizedCheckBox.IsChecked = ticker.ShowWhenMinimized;
         TickerWhenClosedToTrayCheckBox.IsChecked = ticker.ShowWhenClosedToTray;
         TickerAutoHideCheckBox.IsChecked = ticker.AutoHide;
+        TickerHideAfterDisplaysCheckBox.IsChecked = ticker.HideAfterDisplays;
+        TickerHideAfterDisplayCountComboBox.Text = ticker.HideAfterDisplayCount.ToString(CultureInfo.InvariantCulture);
+        UpdateTickerHideAfterDisplayCountEnabled();
         TickerMarkReadCheckBox.IsChecked = ticker.MarkReadWhenTitleRead;
         TickerClickActionComboBox.SelectedItem = TickerClickActionComboBox.Items
             .Cast<ComboBoxItem>()
@@ -199,6 +202,12 @@ public partial class SettingsWindow : Window
         TickerSoundPanel.Visibility = TickerNotificationComboBox.SelectedItem is ComboBoxItem { Tag: "sound" }
             ? Visibility.Visible
             : Visibility.Collapsed;
+
+    private void TickerHideAfterDisplaysCheckBox_Changed(object sender, RoutedEventArgs e) =>
+        UpdateTickerHideAfterDisplayCountEnabled();
+
+    private void UpdateTickerHideAfterDisplayCountEnabled() =>
+        TickerHideAfterDisplayCountComboBox.IsEnabled = TickerHideAfterDisplaysCheckBox.IsChecked.GetValueOrDefault();
 
     private void BrowseTickerSoundButton_Click(object sender, RoutedEventArgs e)
     {
@@ -606,6 +615,18 @@ public partial class SettingsWindow : Window
                 throw new InvalidDataException("Ticker height must be a number between 48 and 200.");
             }
 
+            if (!int.TryParse(
+                    TickerHideAfterDisplayCountComboBox.Text.Trim(),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var tickerHideAfterDisplayCount) ||
+                tickerHideAfterDisplayCount is < TickerSettings.MinHideAfterDisplayCount
+                    or > TickerSettings.MaxHideAfterDisplayCount)
+            {
+                throw new InvalidDataException(
+                    $"Ticker runs before hiding must be a whole number between {TickerSettings.MinHideAfterDisplayCount} and {TickerSettings.MaxHideAfterDisplayCount}.");
+            }
+
             if (TickerPositionComboBox.SelectedItem is not ComboBoxItem { Tag: string tickerPosition } ||
                 TickerScrollSpeedComboBox.SelectedItem is not ComboBoxItem { Tag: string tickerSpeedText } ||
                 TickerNotificationComboBox.SelectedItem is not ComboBoxItem { Tag: string tickerNotification } ||
@@ -698,6 +719,8 @@ public partial class SettingsWindow : Window
                     ShowWhenMinimized = TickerWhenMinimizedCheckBox.IsChecked.GetValueOrDefault(),
                     ShowWhenClosedToTray = TickerWhenClosedToTrayCheckBox.IsChecked.GetValueOrDefault(),
                     AutoHide = TickerAutoHideCheckBox.IsChecked.GetValueOrDefault(),
+                    HideAfterDisplays = TickerHideAfterDisplaysCheckBox.IsChecked.GetValueOrDefault(),
+                    HideAfterDisplayCount = tickerHideAfterDisplayCount,
                     MarkReadWhenTitleRead = TickerMarkReadCheckBox.IsChecked.GetValueOrDefault(),
                     ClickAction = tickerClickAction,
                     RightClickAction = tickerRightClickAction,

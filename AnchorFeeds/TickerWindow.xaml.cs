@@ -52,6 +52,7 @@ public partial class TickerWindow : Window
     private readonly Queue<ArticleAudio> _titleQueue = new();
     private readonly Queue<ArticleAudio> _insertionQueue = new();
     private readonly HashSet<ArticleAudio> _announced = [];
+    private readonly HashSet<string> _shownThisPass = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<ArticleAudio, Border> _itemPlayButtons = [];
     private readonly Dictionary<ArticleAudio, Border> _itemHighlights = [];
     private readonly Dictionary<ArticleAudio, Border> _itemDimmers = [];
@@ -139,6 +140,12 @@ public partial class TickerWindow : Window
     public event Action<ArticleAudio, bool>? ArticleDismissed;
 
     public event Action<ArticleAudio>? TitleRead;
+
+    public event Action<ArticleAudio>? ArticleShown;
+
+    public event Action? TapeRunCompleted;
+
+    public Func<ArticleAudio, bool>? CanDisplayArticle;
 
     public event Action<ArticleAudio>? AudioErrorClicked;
 
@@ -370,6 +377,7 @@ public partial class TickerWindow : Window
 
     public void SetArticles(IReadOnlyList<ArticleAudio> articles, bool removeMissingImmediately = false)
     {
+        articles = FilterDisplayArticles(articles);
         if (articles.Count > 0)
         {
             CancelAutoHide();
@@ -384,6 +392,10 @@ public partial class TickerWindow : Window
                 StopAllAudio();
             }
             _announced.Clear();
+            if (!IsVisible || articles.Count == 0)
+            {
+                _shownThisPass.Clear();
+            }
             _offset = 0;
             _initialArticleEntryPending = true;
             _initialArticleEntryActive = false;
@@ -416,7 +428,7 @@ public partial class TickerWindow : Window
         }
 
         var currentPaths = _articles.Select(article => article.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var article in _pendingArticles)
+        foreach (var article in FilterDisplayArticles(_pendingArticles))
         {
             if (currentPaths.Add(article.FilePath))
             {
@@ -808,6 +820,11 @@ public partial class TickerWindow : Window
                 break;
             }
 
+            if (left >= 0 && _shownThisPass.Add(_articles[i].FilePath))
+            {
+                ArticleShown?.Invoke(_articles[i]);
+            }
+
             if (left >= 0 && _announced.Add(_articles[i]))
             {
                 newlyVisible = true;
@@ -1181,15 +1198,35 @@ public partial class TickerWindow : Window
         {
             _offset = ViewWidth;
             _announced.Clear();
-            if (_pendingArticles is { } next)
-            {
-                RebuildItems(next);
-            }
+            _shownThisPass.Clear();
+            CompleteTapeRun();
         }
 
         Canvas.SetLeft(ItemsPanel, _offset);
         Canvas.SetTop(ItemsPanel, 0);
         ScanVisibleItems(announce: !_muted);
+    }
+
+    private IReadOnlyList<ArticleAudio> FilterDisplayArticles(IReadOnlyList<ArticleAudio> articles) =>
+        CanDisplayArticle is null
+            ? articles
+            : articles.Where(CanDisplayArticle).ToList();
+
+    private void CompleteTapeRun()
+    {
+        var source = _pendingArticles ?? _articles;
+        var next = FilterDisplayArticles(source);
+        var removedExpired = _articles.Any(existing =>
+            next.All(article => !article.FilePath.Equals(existing.FilePath, StringComparison.OrdinalIgnoreCase)));
+        if (_pendingArticles is not null || removedExpired || next.Count != _articles.Count)
+        {
+            RebuildItems(next);
+        }
+
+        if (removedExpired || next.Count == 0)
+        {
+            TapeRunCompleted?.Invoke();
+        }
     }
 
     private void ApplyToolWindowStyle()

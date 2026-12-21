@@ -115,7 +115,7 @@ The pane beside the Feed Library filters by one or more sources and categories. 
 
 ### Desktop ticker
 
-In **Settings > Ticker**, enable the ticker for a minimized window, when closed to the notification area, or both. Closing to the tray also requires **Close to tray** under General. The ticker shows up to 40 recent unread headlines. **Autohide** is off by default, so the ticker stays visible when no unread headlines remain; turn it on to slide the ticker away after the last read headline scrolls offscreen, until an unread headline becomes available.
+In **Settings > Ticker**, enable the ticker for a minimized window, when closed to the notification area, or both. Closing to the tray also requires **Close to tray** under General. The ticker shows up to 40 recent unread headlines. **Autohide** is off by default, so the ticker stays visible when no unread headlines remain; turn it on to slide the ticker away after the last read headline scrolls offscreen, until an unread headline becomes available. **Hide headlines after they have been shown on the ticker** is also off by default. When enabled, each headline leaves the ticker after the chosen number of tape runs (1-999; presets or a typed value) and stays unread in the library. Display counts are saved across restarts. Marking a hidden headline unread shows it on the ticker again.
 
 - **Move and resize:** drag the control panel at the right up or down to snap the ticker to the nearest desktop edge. Drag the thin edge facing the desktop to change its height. Position and height are saved.
 - **Ticker controls:** pause/resume scrolling, close the ticker, cycle through five scroll speeds, or mute/unmute title narration. Left- or right-clicking close hides the ticker until the main window is restored, even if new articles arrive.
@@ -189,7 +189,7 @@ Open **Settings** with the cog. Changes are saved to the selected settings desti
 
 ### Ticker
 
-Configure when the desktop ticker appears, headline click actions, and its appearance. See [Desktop ticker](#desktop-ticker) for its controls.
+Configure when the desktop ticker appears, headline click actions, appearance, and optional hiding of headlines after a chosen number of ticker runs. See [Desktop ticker](#desktop-ticker) for its controls.
 
 ### Maintenance
 
@@ -218,6 +218,7 @@ Configure when the desktop ticker appears, headline click actions, and its appea
 | Played/starred library state | `%LOCALAPPDATA%\anchorfeeds\library-state.json` |
 | Feed update cursors | `%LOCALAPPDATA%\anchorfeeds\feed-update-state.json` |
 | Category preferences | `%LOCALAPPDATA%\anchorfeeds\feed-category-preferences.json` |
+| Ticker headline display counts | `%LOCALAPPDATA%\anchorfeeds\ticker-display-state.json` |
 | Debug log | `AnchorFeeds-debug.log` beside the executable |
 | Article audio and images | The configured media output directory |
 

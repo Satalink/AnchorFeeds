@@ -16,6 +16,9 @@ public sealed class TickerSettings
     public const string ClickPlayBodyAudio = "play_body_audio";
     public const string ClickPlayBodyAudioInTicker = "play_body_audio_in_ticker";
     public const string ClickMarkAsRead = "mark_as_read";
+    public const int DefaultHideAfterDisplayCount = 3;
+    public const int MinHideAfterDisplayCount = 1;
+    public const int MaxHideAfterDisplayCount = 999;
 
     [YamlMember(Alias = "show_when_minimized")]
     public bool ShowWhenMinimized { get; set; }
@@ -25,6 +28,14 @@ public sealed class TickerSettings
 
     [YamlMember(Alias = "auto_hide")]
     public bool AutoHide { get; set; }
+
+    // Hide a headline from the ticker after it has completed this many tape runs.
+    // Off by default so existing ticker behavior is unchanged.
+    [YamlMember(Alias = "hide_after_displays")]
+    public bool HideAfterDisplays { get; set; }
+
+    [YamlMember(Alias = "hide_after_display_count")]
+    public int HideAfterDisplayCount { get; set; } = DefaultHideAfterDisplayCount;
 
     [YamlMember(Alias = "position")]
     public string Position { get; set; } = BottomPosition;
@@ -92,6 +103,12 @@ public sealed class TickerSettings
 
         ValidateClickAction(ClickAction, "click_action");
         ValidateClickAction(RightClickAction, "right_click_action");
+
+        if (HideAfterDisplayCount is < MinHideAfterDisplayCount or > MaxHideAfterDisplayCount)
+        {
+            throw new InvalidDataException(
+                $"ticker hide_after_display_count must be between {MinHideAfterDisplayCount} and {MaxHideAfterDisplayCount}.");
+        }
 
         FavoritesSoundPath ??= string.Empty;
         FavoritesSoundPath = FavoritesSoundPath.Trim();
