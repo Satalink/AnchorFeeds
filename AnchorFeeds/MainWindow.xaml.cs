@@ -176,6 +176,7 @@ public partial class MainWindow : Window
 
     private readonly WindowPlacementService _windowPlacementService = new();
     private readonly FeedCategoryPreferencesService _feedCategoryPreferences = new();
+    private TickerDisplayStateService _tickerDisplayState = null!;
     private TrayIconService? _trayIconService;
     private TickerWindow? _tickerWindow;
     private bool _tickerSuppressed;
@@ -373,6 +374,7 @@ public partial class MainWindow : Window
         AppSettings settings;
         AudioLibraryService library;
         NewsGenerationService generator;
+        TickerDisplayStateService tickerDisplayState;
         try
         {
             var settingsPath = Path.Combine(AppContext.BaseDirectory, "settings.yaml");
@@ -384,6 +386,8 @@ public partial class MainWindow : Window
             settings = settingsService.Load();
             library = new AudioLibraryService(settings, AppContext.BaseDirectory, _feedCategoryPreferences);
             library.Refresh();
+            tickerDisplayState = new TickerDisplayStateService();
+            tickerDisplayState.Prune(library.Items.Select(article => article.FilePath));
             generator = new NewsGenerationService(settings, AppContext.BaseDirectory, _feedCategoryPreferences,
                 _audioGenerationThrottle);
             _settings = settings;
@@ -407,6 +411,7 @@ public partial class MainWindow : Window
         UpdateScanModeButton();
         _library = library;
         _generator = generator;
+        _tickerDisplayState = tickerDisplayState;
         _articleListWidthRatio = _settings.ArticleListWidthRatio = articleListWidthRatio;
         _articleImageHeightRatio = _settings.ArticleImageHeightRatio;
         _navigationPaneWidth = navigationPaneWidth;
@@ -1031,6 +1036,7 @@ public partial class MainWindow : Window
 
     private void ResetAfterLibraryChange()
     {
+        _tickerDisplayState.Prune(_library.Items.Select(article => article.FilePath));
         ArticleList.ItemsSource = _library.Items;
         ClearArticleMedia();
         _currentImageLoaded = false;
@@ -1104,6 +1110,7 @@ public partial class MainWindow : Window
             _library.Save();
             _library = new AudioLibraryService(_settings, AppContext.BaseDirectory, _feedCategoryPreferences);
             _library.Refresh();
+            _tickerDisplayState.Prune(_library.Items.Select(article => article.FilePath));
             _generator = new NewsGenerationService(
                 _settings, AppContext.BaseDirectory, _feedCategoryPreferences, _audioGenerationThrottle,
                 _generator.FeedUpdateState);
@@ -3918,6 +3925,7 @@ public partial class MainWindow : Window
         _deferredUnreadFilterPaths.Remove(article.FilePath);
         if (article.IsPlayed)
         {
+            _tickerDisplayState.Reset(article.FilePath);
             _library.MarkUnplayed(article);
         }
         else
@@ -3941,6 +3949,7 @@ public partial class MainWindow : Window
         _deferredUnreadFilterPaths.Remove(_currentArticle.FilePath);
         if (_currentArticle.IsPlayed)
         {
+            _tickerDisplayState.Reset(_currentArticle.FilePath);
             _library.MarkUnplayed(_currentArticle);
             StatusText.Text = "Article marked as unread.";
         }
@@ -4659,6 +4668,7 @@ public partial class MainWindow : Window
         try
         {
             _library.Refresh();
+            _tickerDisplayState.Prune(_library.Items.Select(article => article.FilePath));
         }
         finally
         {
@@ -4897,7 +4907,8 @@ public partial class MainWindow : Window
     private List<ArticleAudio> GetTickerArticles() =>
         _library.Items
             .Where(article => !article.IsPlayed && !string.IsNullOrWhiteSpace(article.Title) &&
-                              GetArticleFeedGroup(article).IncludeInTicker)
+                              GetArticleFeedGroup(article).IncludeInTicker &&
+                              _tickerDisplayState.ShouldShowOnTicker(article.FilePath, _settings.Ticker))
             .OrderByDescending(article => article.SortDate)
             .Take(40)
             .ToList();
@@ -4935,6 +4946,10 @@ public partial class MainWindow : Window
                 _ = HandleMissingAudioAsync(article);
             };
             _tickerWindow.TitleRead += article => DismissArticleFromTicker(article, false);
+            _tickerWindow.ArticleShown += OnTickerArticleShown;
+            _tickerWindow.TapeRunCompleted += () => RefreshTickerArticles();
+            _tickerWindow.CanDisplayArticle = article =>
+                _tickerDisplayState.ShouldShowOnTicker(article.FilePath, _settings.Ticker);
             _tickerWindow.AutoHideReady += () => UpdateTickerVisibility();
             _tickerWindow.PositionChanged += position =>
             {
@@ -4998,6 +5013,16 @@ public partial class MainWindow : Window
         }
 
         UpdateTickerVisibility(lastReadArticle);
+    }
+
+    private void OnTickerArticleShown(ArticleAudio article)
+    {
+        if (_settings?.Ticker.HideAfterDisplays != true)
+        {
+            return;
+        }
+
+        _tickerDisplayState.RecordDisplay(article.FilePath);
     }
 
     private void OpenArticleFromTicker(ArticleAudio article, string action)
