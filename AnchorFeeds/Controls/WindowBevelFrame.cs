@@ -12,12 +12,25 @@ namespace AnchorFeeds.Controls;
 /// </summary>
 public class WindowBevelFrame : ContentControl
 {
+    public static readonly DependencyProperty CompactBevelProperty =
+        DependencyProperty.Register(
+            nameof(CompactBevel),
+            typeof(bool),
+            typeof(WindowBevelFrame),
+            new PropertyMetadata(false, OnCompactBevelChanged));
+
     private Window? _hostWindow;
     private Border? _chassis;
     private Border? _innerWell;
     private Border? _innerHighlight;
     private WindowBevelMiter? _miter;
     private string _effectiveBackdrop = "none";
+
+    public bool CompactBevel
+    {
+        get => (bool)GetValue(CompactBevelProperty);
+        set => SetValue(CompactBevelProperty, value);
+    }
 
     static WindowBevelFrame()
     {
@@ -49,7 +62,10 @@ public class WindowBevelFrame : ContentControl
         var window = _hostWindow ?? Window.GetWindow(this);
         var maximized = window?.WindowState == WindowState.Maximized;
         var tokens = SkinService.CurrentDefinition.Tokens;
-        var bevelWidth = WindowBevelComposition.EffectiveWidth(tokens.WindowBevelWidth, maximized);
+        var skinBevelWidth = CompactBevel
+            ? WindowBevelComposition.DialogWidth(tokens.WindowBevelWidth)
+            : tokens.WindowBevelWidth;
+        var bevelWidth = WindowBevelComposition.EffectiveWidth(skinBevelWidth, maximized);
         var palette = WindowBevelComposition.Derive(
             ThemeService.CurrentPalette,
             tokens,
@@ -157,6 +173,14 @@ public class WindowBevelFrame : ContentControl
         SkinState.Current.PropertyChanged -= SkinState_PropertyChanged;
         AppearanceService.AppearanceChanged -= AppearanceService_AppearanceChanged;
         _hostWindow = null;
+    }
+
+    private static void OnCompactBevelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is WindowBevelFrame frame)
+        {
+            frame.RefreshChrome();
+        }
     }
 
     private void HostWindow_Changed(object? sender, EventArgs e) => RefreshChrome();

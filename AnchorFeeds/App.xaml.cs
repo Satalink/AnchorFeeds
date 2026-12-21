@@ -15,7 +15,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DiagnosticLog.LoggingFailed += message =>
-            Dispatcher.BeginInvoke(() => MessageBox.Show(
+            Dispatcher.BeginInvoke(() => AppMessageDialog.Show(
                 message,
                 "Debug logging unavailable",
                 MessageBoxButton.OK,
@@ -41,7 +41,7 @@ public partial class App : Application
             {
                 if (!singleInstance.RequestActivation(TimeSpan.FromSeconds(5)))
                 {
-                    MessageBox.Show(
+                    AppMessageDialog.Show(
                         "AnchorFeeds is already running, but its window could not be activated.",
                         "AnchorFeeds is already running",
                         MessageBoxButton.OK,
@@ -69,7 +69,7 @@ public partial class App : Application
             catch (Exception ex)
             {
                 DiagnosticLog.Exception("Application startup failed", ex);
-                MessageBox.Show(
+                AppMessageDialog.Show(
                     $"Could not configure Windows startup: {ex.Message}\n\nAnchorFeeds will continue running, but automatic launch may not work.",
                     "Startup registration failed",
                     MessageBoxButton.OK,
@@ -89,7 +89,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
+            AppMessageDialog.Show(
                 ex.Message,
                 "Could not start AnchorFeeds",
                 MessageBoxButton.OK,

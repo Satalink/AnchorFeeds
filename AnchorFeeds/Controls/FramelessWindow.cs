@@ -14,6 +14,7 @@ public static class FramelessWindow
     private const int ScKeyMenu = 0xF100;
     private const uint MonitorDefaultToNearest = 2;
     private static readonly HashSet<Window> AttachedWindows = [];
+    private static readonly HashSet<Window> CompactBevelWindows = [];
 
     static FramelessWindow()
     {
@@ -28,8 +29,13 @@ public static class FramelessWindow
         };
     }
 
-    public static void Attach(Window window, WindowChrome? chrome = null)
+    public static void Attach(Window window, WindowChrome? chrome = null, bool compactBevel = false)
     {
+        if (compactBevel)
+        {
+            CompactBevelWindows.Add(window);
+        }
+
         if (!AttachedWindows.Add(window))
         {
             ApplyChromeMetrics(window);
@@ -52,7 +58,11 @@ public static class FramelessWindow
             ApplyMaximizedPadding(window);
             ApplyChromeMetrics(window);
         };
-        window.Closed += (_, _) => AttachedWindows.Remove(window);
+        window.Closed += (_, _) =>
+        {
+            AttachedWindows.Remove(window);
+            CompactBevelWindows.Remove(window);
+        };
         window.PreviewKeyDown += Window_PreviewKeyDown;
         ApplyMaximizedPadding(window);
 
@@ -83,8 +93,11 @@ public static class FramelessWindow
         var bevelWidth = 0d;
         if (Application.Current?.Resources["WindowBevelWidth"] is double skinBevel)
         {
+            var sourceWidth = CompactBevelWindows.Contains(window)
+                ? WindowBevelComposition.DialogWidth(skinBevel)
+                : skinBevel;
             bevelWidth = WindowBevelComposition.EffectiveWidth(
-                skinBevel,
+                sourceWidth,
                 window.WindowState == WindowState.Maximized);
         }
 

@@ -13,8 +13,28 @@ public static class WindowBevelComposition
     public const double MinStrength = 0;
     public const double MaxStrength = 1;
 
+    public const double DialogBevelScale = 0.4;
+    public const double DialogBevelMin = 6;
+    public const double DialogBevelMax = 12;
+
     public static double EffectiveWidth(double skinWidth, bool maximized) =>
         maximized ? 0 : Math.Clamp(skinWidth, MinWidth, MaxWidth);
+
+    /// <summary>
+    /// Scales a skin bevel for compact dialogs so a 25px chassis stays readable
+    /// without dominating a small prompt. Classic (0px) stays collapsed.
+    /// </summary>
+    public static double DialogWidth(double skinWidth)
+    {
+        var width = Math.Clamp(skinWidth, MinWidth, MaxWidth);
+        if (width <= 0)
+        {
+            return 0;
+        }
+
+        var scaled = Math.Round(width * DialogBevelScale, MidpointRounding.AwayFromZero);
+        return Math.Min(width, Math.Clamp(scaled, DialogBevelMin, DialogBevelMax));
+    }
 
     public static double ClampBevelWidth(double frameWidth, double frameHeight, double bevelWidth)
     {
