@@ -2,10 +2,11 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+             xmlns:services="clr-namespace:AnchorFeeds.Services"
              Height="{DynamicResource TitleBarHeight}"
              shell:WindowChrome.IsHitTestVisibleInChrome="True">
     <Border x:Name="TitleBarBorder"
-            Background="{DynamicResource TitleBarBackgroundBrush}"
+            Background="{Binding TitleBarBackground, Source={x:Static services:SkinState.Current}}"
             BorderBrush="{DynamicResource BorderBrush}"
             BorderThickness="0,0,0,1"
             MouseLeftButtonDown="TitleBarBorder_MouseLeftButtonDown"
@@ -46,9 +47,25 @@
                        shell:WindowChrome.IsHitTestVisibleInChrome="True" />
                 <TextBlock x:Name="TitleText" VerticalAlignment="Center"
                            FontFamily="{DynamicResource BodyFontFamily}"
-                           FontSize="13"
+                           FontSize="{DynamicResource TitleBarFontSize}"
                            Foreground="{DynamicResource TitleBarForegroundBrush}"
                            TextTrimming="CharacterEllipsis" />
+                <Border x:Name="OnAirBadge" Margin="12,0,0,0" Padding="7,1"
+                        VerticalAlignment="Center"
+                        CornerRadius="8"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource LiveIndicatorBrush}"
+                        Background="Transparent"
+                        Visibility="{Binding OnAirVisibility, Source={x:Static services:SkinState.Current}}"
+                        AutomationProperties.Name="On air">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                                 Fill="{DynamicResource LiveIndicatorBrush}" />
+                        <TextBlock Text="ON AIR" Margin="6,0,0,0" FontSize="10" FontWeight="Bold"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource LiveIndicatorBrush}" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </DockPanel>
     </Border>

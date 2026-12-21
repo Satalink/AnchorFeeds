@@ -590,16 +590,21 @@ public partial class SettingsWindow : Window
     private void PopulateSkinComboBox(string? selectedSkin)
     {
         var skins = SkinCatalog.Registered
-            .Select(skin => new SkinPickerItem(skin.Id, skin.IsBuiltIn ? skin.DisplayName : $"{skin.DisplayName} (user)"))
+            .Select(skin => new SkinPickerItem(
+                skin.Id,
+                skin.DisplayName,
+                skin.IsBuiltIn ? "Included" : "User skins"))
             .ToList();
-        InterfaceSkinComboBox.ItemsSource = skins;
+        var view = new System.Windows.Data.ListCollectionView(skins);
+        view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(SkinPickerItem.Group)));
+        InterfaceSkinComboBox.ItemsSource = view;
         var normalized = SkinCatalog.Normalize(selectedSkin);
         InterfaceSkinComboBox.SelectedValue = skins.Any(skin => skin.Id.Equals(normalized, StringComparison.OrdinalIgnoreCase))
             ? normalized
             : SkinCatalog.DefaultSkin;
         SkinHelpText.Text = _settings.PortableMode
-            ? "Skin chooses layout, typography, chrome, and shape. Portable Mode loads user skins from the skins folder beside AnchorFeeds. See skins/README.md."
-            : "Skin chooses layout, typography, chrome, and shape. Installed mode loads user skins from %LOCALAPPDATA%\\anchorfeeds\\skins. See skins/README.md.";
+            ? "Included skins are Classic, Broadcast Studio, Modern Glass, and Editorial Desk. User skins load from the skins folder beside AnchorFeeds. See skins/README.md."
+            : "Included skins are Classic, Broadcast Studio, Modern Glass, and Editorial Desk. Installed mode loads user skins from %LOCALAPPDATA%\\anchorfeeds\\skins. See skins/README.md.";
     }
 
     private void PreviewAppearance()
@@ -611,7 +616,7 @@ public partial class SettingsWindow : Window
         AppearanceService.Apply(theme, skin, _settings.CustomTheme);
     }
 
-    private sealed record SkinPickerItem(string Id, string DisplayName);
+    private sealed record SkinPickerItem(string Id, string DisplayName, string Group);
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)
     {

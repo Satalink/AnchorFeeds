@@ -80,9 +80,29 @@ public sealed class UserSkinTokenManifest
     [JsonPropertyName("backdrop_capability")]
     public string? BackdropCapability { get; set; }
 
+    [YamlMember(Alias = "backdrop_mode")]
+    [JsonPropertyName("backdrop_mode")]
+    public string? BackdropMode { get; set; }
+
     [YamlMember(Alias = "title_bar_height")]
     [JsonPropertyName("title_bar_height")]
     public double? TitleBarHeight { get; set; }
+
+    [YamlMember(Alias = "player_title_font_size")]
+    [JsonPropertyName("player_title_font_size")]
+    public double? PlayerTitleFontSize { get; set; }
+
+    [YamlMember(Alias = "show_on_air_badge")]
+    [JsonPropertyName("show_on_air_badge")]
+    public bool? ShowOnAirBadge { get; set; }
+
+    [YamlMember(Alias = "sidebar_style")]
+    [JsonPropertyName("sidebar_style")]
+    public string? SidebarStyle { get; set; }
+
+    [YamlMember(Alias = "list_item_style")]
+    [JsonPropertyName("list_item_style")]
+    public string? ListItemStyle { get; set; }
 
     public SkinTokenOverrides ToOverrides() => new()
     {
@@ -99,7 +119,11 @@ public sealed class UserSkinTokenManifest
         BorderThickness = BorderThickness,
         CardElevation = CardElevation,
         PlayerBarStyle = PlayerBarStyle,
-        BackdropCapability = BackdropCapability,
-        TitleBarHeight = TitleBarHeight
+        BackdropCapability = string.IsNullOrWhiteSpace(BackdropCapability) ? BackdropMode : BackdropCapability,
+        TitleBarHeight = TitleBarHeight,
+        PlayerTitleFontSize = PlayerTitleFontSize,
+        ShowOnAirBadge = ShowOnAirBadge,
+        SidebarStyle = SidebarStyle,
+        ListItemStyle = ListItemStyle
     };
 }

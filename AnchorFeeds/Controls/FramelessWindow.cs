@@ -23,6 +23,7 @@ public static class FramelessWindow
             {
                 ApplyChromeMetrics(window);
                 ApplyMaximizedPadding(window);
+                WindowBackdropService.Apply(window);
             }
         };
     }
@@ -44,6 +45,7 @@ public static class FramelessWindow
         {
             var source = HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);
             source?.AddHook(WindowHook);
+            WindowBackdropService.Apply(window);
         };
         window.StateChanged += (_, _) => ApplyMaximizedPadding(window);
         window.Closed += (_, _) => AttachedWindows.Remove(window);

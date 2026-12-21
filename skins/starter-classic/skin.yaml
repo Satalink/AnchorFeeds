@@ -17,5 +17,9 @@ tokens:
   border_thickness: 1
   card_elevation: none
   player_bar_style: classic
-  backdrop_capability: none
+  backdrop_mode: none
   title_bar_height: 36
+  player_title_font_size: 24
+  show_on_air_badge: false
+  sidebar_style: standard
+  list_item_style: row
