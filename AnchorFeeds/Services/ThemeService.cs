@@ -26,6 +26,8 @@ public static class ThemeService
         };
     }
 
+    public static void ReapplyCurrent() => Apply(_currentTheme, _customTheme, SkinService.CurrentSkin);
+
     public static void Apply(string theme, ThemeTokens? customTheme = null, string? skin = null)
     {
         _customTheme = customTheme?.Clone();

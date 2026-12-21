@@ -24,9 +24,9 @@ public static class SkinService
         }
 
         LoadDictionary(definition);
-        ApplyTokens(definition.Tokens);
         _currentSkin = definition.Id;
         CurrentDefinition = definition;
+        ApplyTokens(definition.Tokens);
         SkinChanged?.Invoke(null, EventArgs.Empty);
         return definition;
     }
@@ -57,22 +57,14 @@ public static class SkinService
     {
         tokens.Validate("skin");
         var composition = SkinComposition.Compose(ThemeService.CurrentPalette, tokens);
-        SkinState.Current.Apply(
-            new SkinDefinition
-            {
-                Id = CurrentDefinition.Id,
-                DisplayName = CurrentDefinition.DisplayName,
-                ResourcePath = CurrentDefinition.ResourcePath,
-                Tokens = tokens,
-                IsBuiltIn = CurrentDefinition.IsBuiltIn
-            },
-            composition);
 
         if (Application.Current is null)
         {
+            SkinState.Current.Apply(CurrentSkinDefinition(tokens), composition);
             return;
         }
 
+        ThemeService.ReapplyCurrent();
         var resources = Application.Current.Resources;
         resources["HeadlineFontFamily"] = new FontFamily(tokens.HeadlineFontFamily);
         resources["HeadlineFontSize"] = tokens.HeadlineFontSize;
@@ -106,7 +98,28 @@ public static class SkinService
         resources["NavButtonForegroundBrush"] = Brush(composition.NavButtonForeground);
         resources["PrimaryActionBackgroundBrush"] = Brush(composition.PrimaryActionBackground);
         resources["PrimaryActionForegroundBrush"] = Brush(composition.PrimaryActionForeground);
+        resources["WindowTintOpacity"] = tokens.WindowTintOpacity;
+        resources["PaneOpacity"] = tokens.PaneOpacity;
+        resources["CardOpacity"] = tokens.CardOpacity;
+        resources["SelectedOpacity"] = tokens.SelectedOpacity;
+        GlassMaterial.ApplyToResources(tokens, ThemeService.CurrentPalette, WindowBackdropService.LastEffectiveMode);
+        SkinState.Current.Apply(CurrentSkinDefinition(tokens), composition);
     }
+
+    public static void RefreshMaterial()
+    {
+        ApplyTokens(CurrentDefinition.Tokens);
+    }
+
+    private static SkinDefinition CurrentSkinDefinition(SkinTokens tokens) => new()
+    {
+        Id = CurrentDefinition.Id,
+        DisplayName = CurrentDefinition.DisplayName,
+        ResourcePath = CurrentDefinition.ResourcePath,
+        Tokens = tokens,
+        IsBuiltIn = CurrentDefinition.IsBuiltIn,
+        DefaultTheme = CurrentDefinition.DefaultTheme
+    };
 
     private static SolidColorBrush Brush(string color)
     {

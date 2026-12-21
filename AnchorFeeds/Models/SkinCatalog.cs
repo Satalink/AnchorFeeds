@@ -82,12 +82,16 @@ public static class SkinCatalog
             BorderThickness = 1,
             CardElevation = "subtle",
             PlayerBarStyle = "glass",
-            BackdropCapability = "mica",
+            BackdropCapability = "acrylic",
             TitleBarHeight = 40,
             PlayerTitleFontSize = 26,
             ShowOnAirBadge = false,
             SidebarStyle = "floating",
-            ListItemStyle = "card"
+            ListItemStyle = "card",
+            WindowTintOpacity = 0.18,
+            PaneOpacity = 0.48,
+            CardOpacity = 0.62,
+            SelectedOpacity = 0.78
         },
         ThemeCatalog.ModernGlassPalette);
 

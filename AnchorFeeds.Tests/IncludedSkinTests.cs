@@ -43,7 +43,11 @@ public sealed class IncludedSkinTests : IDisposable
 
         Assert.True(SkinCatalog.BroadcastStudioSkin.Tokens.ShowOnAirBadge);
         Assert.Equal("broadcast", SkinCatalog.BroadcastStudioSkin.Tokens.PlayerBarStyle);
-        Assert.Equal("mica", SkinCatalog.ModernGlassSkin.Tokens.BackdropCapability);
+        Assert.Equal("acrylic", SkinCatalog.ModernGlassSkin.Tokens.BackdropCapability);
+        Assert.True(SkinCatalog.ModernGlassSkin.Tokens.UsesGlassMaterial);
+        Assert.False(SkinCatalog.BroadcastStudioSkin.Tokens.UsesGlassMaterial);
+        Assert.False(SkinCatalog.EditorialDeskSkin.Tokens.UsesGlassMaterial);
+        Assert.False(SkinCatalog.ClassicSkin.Tokens.UsesGlassMaterial);
         Assert.Equal("glass", SkinCatalog.ModernGlassSkin.Tokens.PlayerBarStyle);
         Assert.Contains("Georgia", SkinCatalog.EditorialDeskSkin.Tokens.HeadlineFontFamily, StringComparison.Ordinal);
         Assert.Equal("editorial", SkinCatalog.EditorialDeskSkin.Tokens.PlayerBarStyle);

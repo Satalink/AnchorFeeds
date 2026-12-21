@@ -108,6 +108,22 @@ public sealed class UserSkinTokenManifest
     [JsonPropertyName("list_item_style")]
     public string? ListItemStyle { get; set; }
 
+    [YamlMember(Alias = "window_tint_opacity")]
+    [JsonPropertyName("window_tint_opacity")]
+    public double? WindowTintOpacity { get; set; }
+
+    [YamlMember(Alias = "pane_opacity")]
+    [JsonPropertyName("pane_opacity")]
+    public double? PaneOpacity { get; set; }
+
+    [YamlMember(Alias = "card_opacity")]
+    [JsonPropertyName("card_opacity")]
+    public double? CardOpacity { get; set; }
+
+    [YamlMember(Alias = "selected_opacity")]
+    [JsonPropertyName("selected_opacity")]
+    public double? SelectedOpacity { get; set; }
+
     public SkinTokenOverrides ToOverrides() => new()
     {
         HeadlineFontFamily = HeadlineFontFamily,
@@ -128,6 +144,10 @@ public sealed class UserSkinTokenManifest
         PlayerTitleFontSize = PlayerTitleFontSize,
         ShowOnAirBadge = ShowOnAirBadge,
         SidebarStyle = SidebarStyle,
-        ListItemStyle = ListItemStyle
+        ListItemStyle = ListItemStyle,
+        WindowTintOpacity = WindowTintOpacity,
+        PaneOpacity = PaneOpacity,
+        CardOpacity = CardOpacity,
+        SelectedOpacity = SelectedOpacity
     };
 }

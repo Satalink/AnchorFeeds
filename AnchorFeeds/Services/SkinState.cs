@@ -65,9 +65,7 @@ public sealed class SkinState : INotifyPropertyChanged
     public void SetEffectiveBackdrop(string effectiveMode)
     {
         EffectiveBackdrop = effectiveMode;
-        TitleBarBackground = WindowBackdropPolicy.UsesSystemBackdrop(effectiveMode)
-            ? Brushes.Transparent
-            : ResourceBrush("TitleBarBackgroundBrush");
+        TitleBarBackground = ResourceBrush("TitleBarBackgroundBrush");
         Raise();
     }
 
@@ -107,9 +105,7 @@ public sealed class SkinState : INotifyPropertyChanged
             "editorial" => "News Anchor",
             _ => string.Empty
         };
-        TitleBarBackground = WindowBackdropPolicy.UsesSystemBackdrop(EffectiveBackdrop)
-            ? Brushes.Transparent
-            : ResourceBrush("TitleBarBackgroundBrush");
+        TitleBarBackground = ResourceBrush("TitleBarBackgroundBrush");
         _ = composition;
         Raise();
     }
@@ -124,7 +120,7 @@ public sealed class SkinState : INotifyPropertyChanged
                 ListItemCornerRadius = new CornerRadius(tokens.CardCornerRadius);
                 ListItemBackground = ResourceBrush("ElevatedBackgroundBrush");
                 ListItemBorderThickness = new Thickness(tokens.BorderThickness);
-                LibraryBackground = Brushes.Transparent;
+                LibraryBackground = ResourceBrush("SurfaceBackgroundBrush");
                 break;
             case "editorial":
                 ListItemPadding = new Thickness(12, 12, 12, 12);
@@ -172,7 +168,8 @@ public sealed class SkinState : INotifyPropertyChanged
                 PlayerBarPadding = new Thickness(14, 8, 14, 8);
                 PlayerBarMargin = new Thickness(4, 10, 4, 2);
                 PlayerBarBackground = ResourceBrush("ElevatedBackgroundBrush");
-                PlayerBarBorderBrush = ResourceBrush("BorderBrush");
+                PlayerBarBorderBrush = Application.Current?.Resources["GlassBorderBrush"] as Brush
+                    ?? ResourceBrush("BorderBrush");
                 PlayerBarBorderThickness = new Thickness(tokens.BorderThickness);
                 PlayerBarEffect = CreateShadow("layered");
                 break;
