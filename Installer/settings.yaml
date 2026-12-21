@@ -19,6 +19,7 @@ article_sort_order: newest_first
 group_articles_by_feed: false
 application_language: system
 appearance_theme: system_desktop
+appearance_skin: classic
 mp3_bitrate_kbps: 0
 tts_engine: edge_tts
 voices:

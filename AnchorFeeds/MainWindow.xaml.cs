@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using System.Windows.Interop;
 using Microsoft.Win32;
+using AnchorFeeds.Controls;
 using AnchorFeeds.Models;
 using AnchorFeeds.Services;
 using Windows.Media;
@@ -348,6 +349,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FramelessWindow.Attach(this, TitleBarChrome);
+        Activated += (_, _) => UpdateChromeBorder();
+        Deactivated += (_, _) => UpdateChromeBorder();
         IsVisibleChanged += (_, _) =>
         {
             UpdateAudioGenerationThrottle();
@@ -406,8 +410,9 @@ public partial class MainWindow : Window
         _uiPreferencesService = uiPreferencesService;
         _settings = settings;
         AudioMuteService.SetMuted(_settings.AudioMuted);
-        ThemeService.Apply(_settings.AppearanceTheme);
+        AppearanceService.Apply(_settings);
         ApplyInterfaceTypography();
+        UpdateChromeBorder();
         UpdateScanModeButton();
         _library = library;
         _generator = generator;
@@ -1104,8 +1109,9 @@ public partial class MainWindow : Window
             DiagnosticLog.Configure(_settings.DebugLoggingEnabled);
             DiagnosticLog.Write("Settings", "Settings saved and reloaded.");
             _articleImageHeightRatio = _settings.ArticleImageHeightRatio;
-            ThemeService.Apply(_settings.AppearanceTheme);
+            AppearanceService.Apply(_settings);
             ApplyInterfaceTypography();
+            UpdateChromeBorder();
             UpdateScanModeButton();
             _library.Save();
             _library = new AudioLibraryService(_settings, AppContext.BaseDirectory, _feedCategoryPreferences);
@@ -5217,6 +5223,20 @@ public partial class MainWindow : Window
     {
         _allowExit = true;
         Close();
+    }
+
+    public void ExitFromChromeClose() => ExitFromTray();
+
+    private void UpdateChromeBorder()
+    {
+        if (ChromeRoot is null)
+        {
+            return;
+        }
+
+        ChromeRoot.SetResourceReference(
+            Border.BorderBrushProperty,
+            IsActive ? "WindowBorderActiveBrush" : "WindowBorderBrush");
     }
 
     protected override void OnStateChanged(EventArgs e)

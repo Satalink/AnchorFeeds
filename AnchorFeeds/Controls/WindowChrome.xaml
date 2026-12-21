@@ -1,0 +1,55 @@
+<UserControl x:Class="AnchorFeeds.Controls.WindowChrome"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+             Height="{DynamicResource TitleBarHeight}"
+             shell:WindowChrome.IsHitTestVisibleInChrome="True">
+    <Border x:Name="TitleBarBorder"
+            Background="{DynamicResource TitleBarBackgroundBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,0,0,1"
+            MouseLeftButtonDown="TitleBarBorder_MouseLeftButtonDown"
+            MouseRightButtonUp="TitleBarBorder_MouseRightButtonUp">
+        <DockPanel LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button x:Name="MinimizeButton" Style="{DynamicResource CaptionButtonStyle}"
+                        Click="MinimizeButton_Click" ToolTip="Minimize"
+                        AutomationProperties.Name="Minimize">
+                    <Path Width="10" Height="10" Stretch="Uniform" Data="M 0,5 H 10"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                          StrokeThickness="1.2" />
+                </Button>
+                <Button x:Name="MaximizeButton" Style="{DynamicResource CaptionButtonStyle}"
+                        Click="MaximizeButton_Click" ToolTip="Maximize"
+                        AutomationProperties.Name="Maximize">
+                    <Path x:Name="MaximizeGlyph" Width="10" Height="10" Stretch="Uniform"
+                          Data="M 0.5,0.5 H 9.5 V 9.5 H 0.5 Z"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                          StrokeThickness="1.2" Fill="Transparent" />
+                </Button>
+                <Button x:Name="CloseButton" Style="{DynamicResource CloseCaptionButtonStyle}"
+                        Click="CloseButton_Click" ToolTip="Close"
+                        AutomationProperties.Name="Close"
+                        MouseRightButtonUp="CloseButton_MouseRightButtonUp">
+                    <Path Width="10" Height="10" Stretch="Uniform" Data="M 0,0 L 10,10 M 10,0 L 0,10"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                          StrokeThickness="1.2" />
+                </Button>
+            </StackPanel>
+            <ContentPresenter x:Name="TitleBarActions" DockPanel.Dock="Right"
+                              VerticalAlignment="Center" Margin="0,0,8,0"
+                              shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,8,0">
+                <Image x:Name="IconImage" Width="16" Height="16" Margin="0,0,8,0"
+                       MouseLeftButtonDown="IconImage_MouseLeftButtonDown"
+                       shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+                <TextBlock x:Name="TitleText" VerticalAlignment="Center"
+                           FontFamily="{DynamicResource BodyFontFamily}"
+                           FontSize="13"
+                           Foreground="{DynamicResource TitleBarForegroundBrush}"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</UserControl>

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
+using AnchorFeeds.Controls;
 using AnchorFeeds.Models;
 using AnchorFeeds.Services;
 
@@ -17,6 +18,7 @@ public partial class FeedPropertiesWindow : Window
         FeedCategoryPreferences preferences)
     {
         InitializeComponent();
+        FramelessWindow.Attach(this);
         LocalizationService.Apply(this);
         _feed = feed;
         FeedNameText.Text = feed.Name;

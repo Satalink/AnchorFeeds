@@ -1,0 +1,21 @@
+# Starter skin for AnchorFeeds.
+# Copy this folder, rename it, change `id` and `display_name`, then edit tokens.
+# Missing tokens inherit the built-in Classic skin.
+id: starter-classic
+display_name: Starter Classic
+tokens:
+  headline_font_family: Segoe UI
+  headline_font_size: 18
+  body_font_family: Segoe UI
+  body_font_size: 12
+  card_corner_radius: 8
+  button_corner_radius: 0
+  input_corner_radius: 0
+  window_corner_radius: 0
+  content_spacing: 16
+  control_spacing: 8
+  border_thickness: 1
+  card_elevation: none
+  player_bar_style: classic
+  backdrop_capability: none
+  title_bar_height: 36

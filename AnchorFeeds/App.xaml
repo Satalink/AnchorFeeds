@@ -3,14 +3,34 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:AnchorFeeds">
     <Application.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="/Themes/Chrome.xaml" />
+            <ResourceDictionary Source="/Themes/Skins/Classic.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#FFF4F6F8" />
+        <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="#FFF4F6F8" />
+        <SolidColorBrush x:Key="TitleBarForegroundBrush" Color="#FF20252B" />
+        <SolidColorBrush x:Key="TitleBarInactiveForegroundBrush" Color="#FF606B78" />
+        <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#FFFFFFFF" />
         <SolidColorBrush x:Key="SurfaceBackgroundBrush" Color="#FFFFFFFF" />
         <SolidColorBrush x:Key="ElevatedBackgroundBrush" Color="#FFF8F9FA" />
         <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FF20252B" />
         <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FF606B78" />
+        <SolidColorBrush x:Key="TextMutedBrush" Color="#FF606B78" />
         <SolidColorBrush x:Key="BorderBrush" Color="#FFE2E5E9" />
+        <SolidColorBrush x:Key="WindowBorderBrush" Color="#FFD0D5DB" />
+        <SolidColorBrush x:Key="WindowBorderActiveBrush" Color="#FF2563A6" />
         <SolidColorBrush x:Key="AccentBrush" Color="#FF2563A6" />
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF2563A6" />
+        <SolidColorBrush x:Key="AccentPressedBrush" Color="#FF2563A6" />
         <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFFFF" />
+        <SolidColorBrush x:Key="HighlightBrush" Color="#FFD5E5F5" />
+        <SolidColorBrush x:Key="LiveIndicatorBrush" Color="#FFD13438" />
+        <SolidColorBrush x:Key="DangerBrush" Color="#FFE81123" />
+        <SolidColorBrush x:Key="CloseButtonHoverBrush" Color="#FFE81123" />
+        <SolidColorBrush x:Key="CloseButtonHoverForegroundBrush" Color="#FFFFFFFF" />
+        <SolidColorBrush x:Key="CaptionButtonHoverBrush" Color="#14000000" />
         <SolidColorBrush x:Key="ImageBackgroundBrush" Color="#FFF3F5F7" />
         <SolidColorBrush x:Key="ArticleTextBackgroundBrush" Color="#FFF8F9FA" />
         <SolidColorBrush x:Key="ArticleTextForegroundBrush" Color="#FF38424D" />
@@ -271,5 +291,6 @@
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

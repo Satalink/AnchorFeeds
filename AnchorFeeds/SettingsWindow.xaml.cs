@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Navigation;
 using Microsoft.Win32;
+using AnchorFeeds.Controls;
 using AnchorFeeds.Models;
 using AnchorFeeds.Services;
 
@@ -24,6 +25,11 @@ public partial class SettingsWindow : Window
     private CancellationTokenSource? _voiceSampleCancellation;
     private string? _voiceSamplePath;
     private VoiceOption? _currentVoiceOption;
+    private readonly string _originalTheme;
+    private readonly string _originalSkin;
+    private readonly ThemeTokens? _originalCustomTheme;
+    private bool _appearancePreviewReady;
+    private bool _appearanceSaved;
 
     public Func<string>? RebuildLibrary { get; init; }
 
@@ -60,6 +66,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(AppSettings settings, FeedCategoryPreferencesService feedCategoryPreferencesService)
     {
         InitializeComponent();
+        FramelessWindow.Attach(this);
         var informationalVersion = Assembly.GetEntryAssembly()?
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         var versionParts = informationalVersion?.Split('+', 2);
@@ -71,6 +78,9 @@ public partial class SettingsWindow : Window
         AudioMuteService.MuteChanged += AudioMuteService_MuteChanged;
         LocalizationService.Apply(this);
         _settings = settings;
+        _originalTheme = settings.AppearanceTheme;
+        _originalSkin = settings.AppearanceSkin;
+        _originalCustomTheme = settings.CustomTheme?.Clone();
         _feedCategoryPreferencesService = feedCategoryPreferencesService;
         foreach (var group in settings.FeedGroups)
         {
@@ -84,9 +94,20 @@ public partial class SettingsWindow : Window
             .First(item => string.Equals((string)item.Tag, settings.ApplicationLanguage, StringComparison.OrdinalIgnoreCase));
         AiPromptInstructionTextBox.Text = settings.AiPromptInstruction;
         AiChatEnabledCheckBox.IsChecked = settings.AiChatEnabled;
+        if (settings.AppearanceTheme.Equals(ThemeCatalog.Custom, StringComparison.OrdinalIgnoreCase) &&
+            InterfaceThemeComboBox.Items.Cast<ComboBoxItem>().All(item =>
+                !string.Equals((string)item.Tag, ThemeCatalog.Custom, StringComparison.OrdinalIgnoreCase)))
+        {
+            InterfaceThemeComboBox.Items.Add(new ComboBoxItem { Content = "Custom", Tag = ThemeCatalog.Custom });
+        }
+
         InterfaceThemeComboBox.SelectedItem = InterfaceThemeComboBox.Items
             .Cast<ComboBoxItem>()
-            .First(item => string.Equals((string)item.Tag, settings.AppearanceTheme, StringComparison.OrdinalIgnoreCase));
+            .FirstOrDefault(item => string.Equals((string)item.Tag, settings.AppearanceTheme, StringComparison.OrdinalIgnoreCase))
+            ?? InterfaceThemeComboBox.Items[0];
+        UserSkinService.RefreshCatalog(settings.PortableMode);
+        PopulateSkinComboBox(settings.AppearanceSkin);
+        _appearancePreviewReady = true;
         BackgroundTaskThrottlingComboBox.SelectedItem = BackgroundTaskThrottlingComboBox.Items
             .Cast<ComboBoxItem>()
             .First(item => string.Equals((string)item.Tag, settings.BackgroundTaskThrottling, StringComparison.Ordinal));
@@ -540,8 +561,57 @@ public partial class SettingsWindow : Window
     {
         AudioMuteService.MuteChanged -= AudioMuteService_MuteChanged;
         StopVoiceSample();
+        if (!_appearanceSaved)
+        {
+            AppearanceService.Apply(_originalTheme, _originalSkin, _originalCustomTheme);
+        }
+
         base.OnClosed(e);
     }
+
+    private void AppearanceComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_appearancePreviewReady)
+        {
+            return;
+        }
+
+        PreviewAppearance();
+    }
+
+    private void RefreshSkinsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = InterfaceSkinComboBox.SelectedValue as string ?? _settings.AppearanceSkin;
+        UserSkinService.RefreshCatalog(_settings.PortableMode);
+        PopulateSkinComboBox(selected);
+        PreviewAppearance();
+    }
+
+    private void PopulateSkinComboBox(string? selectedSkin)
+    {
+        var skins = SkinCatalog.Registered
+            .Select(skin => new SkinPickerItem(skin.Id, skin.IsBuiltIn ? skin.DisplayName : $"{skin.DisplayName} (user)"))
+            .ToList();
+        InterfaceSkinComboBox.ItemsSource = skins;
+        var normalized = SkinCatalog.Normalize(selectedSkin);
+        InterfaceSkinComboBox.SelectedValue = skins.Any(skin => skin.Id.Equals(normalized, StringComparison.OrdinalIgnoreCase))
+            ? normalized
+            : SkinCatalog.DefaultSkin;
+        SkinHelpText.Text = _settings.PortableMode
+            ? "Skin chooses layout, typography, chrome, and shape. Portable Mode loads user skins from the skins folder beside AnchorFeeds. See skins/README.md."
+            : "Skin chooses layout, typography, chrome, and shape. Installed mode loads user skins from %LOCALAPPDATA%\\anchorfeeds\\skins. See skins/README.md.";
+    }
+
+    private void PreviewAppearance()
+    {
+        var theme = InterfaceThemeComboBox.SelectedItem is ComboBoxItem { Tag: string selectedTheme }
+            ? selectedTheme
+            : _originalTheme;
+        var skin = InterfaceSkinComboBox.SelectedValue as string ?? _originalSkin;
+        AppearanceService.Apply(theme, skin, _settings.CustomTheme);
+    }
+
+    private sealed record SkinPickerItem(string Id, string DisplayName);
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)
     {
@@ -694,6 +764,9 @@ public partial class SettingsWindow : Window
                 AppearanceTheme = InterfaceThemeComboBox.SelectedItem is ComboBoxItem { Tag: string theme }
                     ? theme
                     : throw new InvalidDataException("Select an interface theme."),
+                AppearanceSkin = InterfaceSkinComboBox.SelectedValue as string
+                    ?? throw new InvalidDataException("Select an interface skin."),
+                CustomTheme = _settings.CustomTheme?.Clone(),
                 BackgroundTaskThrottling = BackgroundTaskThrottlingComboBox.SelectedItem is ComboBoxItem { Tag: string throttling }
                     ? throttling
                     : throw new InvalidDataException("Select a background task throttling option."),
@@ -752,6 +825,7 @@ public partial class SettingsWindow : Window
                 _feedCategoryPreferencesService.SavePreferences(_pendingCategoryPreferences.Values);
             }
             UpdatedSettings = updatedSettings;
+            _appearanceSaved = true;
             DialogResult = true;
         }
         catch (Exception ex) when (ex is IOException or ArgumentOutOfRangeException or UnauthorizedAccessException)
