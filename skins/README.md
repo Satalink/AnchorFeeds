@@ -65,6 +65,8 @@ tokens:
   show_on_air_badge: false
   sidebar_style: standard
   list_item_style: row
+  window_bevel_width: 0
+  window_bevel_strength: 0
 default_theme:
   window_background: "#FF101418"
   title_bar_background: "#FF101418"
@@ -115,6 +117,8 @@ Rules:
 | `pane_opacity` | Glass sidebar / library / reader pane frost | `1` | `0.35`–`1` |
 | `card_opacity` | Glass card and player-bar frost | `1` | `0.45`–`1` |
 | `selected_opacity` | Glass selected / hovered card frost | `1` | `0.60`–`1` |
+| `window_bevel_width` | Raised outer chassis depth on restored windows | `0` | `0`–`30` |
+| `window_bevel_strength` | Bevel highlight / shadow intensity | `0` | `0`–`1` |
 
 `backdrop_capability` is accepted as an alias of `backdrop_mode`.
 
@@ -155,10 +159,17 @@ Every value must be a hex color such as `#FF2563A6`. Prefer opaque theme colors;
 
 `show_on_air_badge: true` shows a subtle **ON AIR** badge in the title bar only while article audio is playing.
 
+`window_bevel_width` and `window_bevel_strength` control the raised outer chassis around custom `WindowChrome` windows. Width is the restored-window bevel depth in pixels, about the width of a scrollbar when set near `22`. Strength scales the top-left specular highlight, mid-face gradient, bottom-right chamfer, and recessed inner well. Colors are always derived from the active Theme, including glass frost, so Light, Dark, Charcoal, System Desktop, and custom palettes stay cohesive. Set both tokens to `0` to keep a Classic 1px window border. When the window is maximized, AnchorFeeds collapses the bevel padding to `0` so the chassis sits flush with the monitor edges. Included defaults:
+
+- **Classic:** `0` / `0` — flat 1px border.
+- **Broadcast Studio:** `23` / `0.88` — machined studio-hardware bevel.
+- **Modern Glass:** `23` / `0.72` — luminous frosted rim that keeps Acrylic transparency.
+- **Editorial Desk:** `21` / `0.58` — refined framed desk bevel.
+
 ## How skins compose with themes
 
 1. The **Theme** supplies semantic colors: window, title bar, sidebar, surfaces, text, accent, borders, live indicator, and close-button hover.
-2. The **Skin** supplies structure: fonts, radii, spacing, borders, title bar height, elevation, player bar style, backdrop mode, sidebar treatment, list item shape, glass opacity, and the optional ON AIR badge.
+2. The **Skin** supplies structure: fonts, radii, spacing, borders, title bar height, elevation, player bar style, backdrop mode, sidebar treatment, list item shape, glass opacity, window bevel, and the optional ON AIR badge.
 3. Selecting a skin in Settings auto-selects that skin's default theme when one is defined. You can then override the colors with Light, Dark, Charcoal, or System Desktop. Saving keeps the exact Skin + Theme pair.
 4. AnchorFeeds applies the theme brushes first, then the skin tokens. Glass skins then frost those theme colors; they do not replace the palette.
 

@@ -38,8 +38,7 @@
             </Border>
         </DataTemplate>
     </Window.Resources>
-    <Border BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1"
-            Background="{DynamicResource WindowBackgroundBrush}">
+    <controls:WindowBevelFrame>
     <DockPanel>
         <controls:WindowChrome DockPanel.Dock="Top" />
     <DockPanel Margin="18">
@@ -77,5 +76,5 @@
         </ScrollViewer>
     </DockPanel>
     </DockPanel>
-    </Border>
+    </controls:WindowBevelFrame>
 </Window>

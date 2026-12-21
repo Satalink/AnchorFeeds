@@ -112,8 +112,7 @@
             <EventSetter Event="Click" Handler="SettingHelpButton_Click" />
         </Style>
     </Window.Resources>
-    <Border BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1"
-            Background="{DynamicResource WindowBackgroundBrush}">
+    <controls:WindowBevelFrame>
     <DockPanel>
         <controls:WindowChrome DockPanel.Dock="Top" />
     <DockPanel Margin="16">
@@ -956,5 +955,5 @@
         </TabControl>
     </DockPanel>
     </DockPanel>
-    </Border>
+    </controls:WindowBevelFrame>
 </Window>

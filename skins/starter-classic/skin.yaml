@@ -23,3 +23,5 @@ tokens:
   show_on_air_badge: false
   sidebar_style: standard
   list_item_style: row
+  window_bevel_width: 0
+  window_bevel_strength: 0

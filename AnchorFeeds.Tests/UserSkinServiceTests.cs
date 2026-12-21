@@ -45,6 +45,8 @@ public sealed class UserSkinServiceTests : IDisposable
         Assert.Equal("Georgia", skin.Tokens.HeadlineFontFamily);
         Assert.Equal(12, skin.Tokens.CardCornerRadius);
         Assert.Equal(SkinCatalog.ClassicSkin.Tokens.BodyFontFamily, skin.Tokens.BodyFontFamily);
+        Assert.Equal(0, skin.Tokens.WindowBevelWidth);
+        Assert.Equal(0, skin.Tokens.WindowBevelStrength);
         Assert.Empty(result.Warnings);
     }
 
