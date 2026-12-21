@@ -413,7 +413,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Could not start AnchorFeeds", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not start AnchorFeeds", MessageBoxButton.OK, MessageBoxImage.Error);
             Close();
             return;
         }
@@ -672,7 +672,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var answer = MessageBox.Show(
+            var answer = AppMessageDialog.Show(
                 this,
                 $"AnchorFeeds {update.Tag} is available (you have {AppUpdateService.CurrentVersionText}).\n\nDownload and install it now? AnchorFeeds will close while it updates and restart afterwards.",
                 "Update available",
@@ -839,7 +839,7 @@ public partial class MainWindow : Window
                 }
                 if (!automatic)
                 {
-                    MessageBox.Show(
+                    AppMessageDialog.Show(
                         this,
                         $"Audio generation completed with warnings:\n\n{string.Join("\n\n", warningSections)}",
                         "Feed retrieval or media cache warning",
@@ -871,7 +871,7 @@ public partial class MainWindow : Window
             {
                 return;
             }
-            MessageBox.Show(
+            AppMessageDialog.Show(
                 this,
                 $"{ex.Message}\n\n{ex.GetType().FullName}\n{string.Join("\n", stackLines)}",
                 "Audio generation failed",
@@ -983,7 +983,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Could not mark all articles as read", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not mark all articles as read", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1026,7 +1026,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Could not delete article", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not delete article", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1104,7 +1104,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
+                AppMessageDialog.Show(
                     this,
                     $"Settings were saved, but Windows startup could not be updated: {ex.Message}",
                     "Startup registration failed",
@@ -1164,7 +1164,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             DiagnosticLog.Exception("Could not apply settings", ex);
-            MessageBox.Show(this, ex.Message, "Could not apply settings", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not apply settings", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1187,7 +1187,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             UpdateScanModeButton();
-            MessageBox.Show(this, ex.Message, "Could not save playback mode", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not save playback mode", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1225,7 +1225,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
+                AppMessageDialog.Show(
                     this,
                     $"The audio mute state changed, but could not be saved for the next session: {ex.Message}",
                     "Could not save audio mute state",
@@ -1435,7 +1435,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ApplyAudioHistogramHeight(_audioHistogramHeight);
-            MessageBox.Show(this, ex.Message, "Could not save histogram height", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not save histogram height", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1507,7 +1507,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ShowArticleTextToggle.IsChecked = _settings.ShowArticleText;
-            MessageBox.Show(this, ex.Message, "Could not save view setting", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not save view setting", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1550,7 +1550,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             SetArticleSortState(_settings.ArticleSortOrder);
-            MessageBox.Show(this, ex.Message, "Could not save article sort order", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not save article sort order", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1566,7 +1566,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             GroupByFeedMenuItem.IsChecked = _settings.GroupArticlesByFeed;
-            MessageBox.Show(this, ex.Message, "Could not save article grouping", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not save article grouping", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1922,7 +1922,7 @@ public partial class MainWindow : Window
         var visibleArticles = view.Cast<ArticleAudio>().ToList();
         if (visibleArticles.Count == 0)
         {
-            MessageBox.Show(this, "There are no articles in the current Feeds Library view to export.",
+            AppMessageDialog.Show(this, "There are no articles in the current Feeds Library view to export.",
                 "Nothing to export", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -1970,7 +1970,7 @@ public partial class MainWindow : Window
             var skippedText = result.SkippedArticles > 0
                 ? $" {result.SkippedArticles} article(s) without matching audio were skipped."
                 : string.Empty;
-            MessageBox.Show(this,
+            AppMessageDialog.Show(this,
                 $"Exported {result.ExportedArticles} article(s) to:{Environment.NewLine}{dialog.FileName}{skippedText}",
                 "Export complete", MessageBoxButton.OK, MessageBoxImage.Information);
         }
@@ -1978,7 +1978,7 @@ public partial class MainWindow : Window
         {
             ExportProgressText.Text = "Export failed.";
             ExportProgressBar.IsIndeterminate = false;
-            MessageBox.Show(this, ex.Message, "Could not export Feeds Library audio",
+            AppMessageDialog.Show(this, ex.Message, "Could not export Feeds Library audio",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
@@ -2013,7 +2013,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Could not save navigation-pane state",
+            AppMessageDialog.Show(this, ex.Message, "Could not save navigation-pane state",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -2046,7 +2046,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             NavigationPaneColumn.Width = new GridLength(_navigationPaneWidth);
-            MessageBox.Show(this, ex.Message, "Could not save navigation-pane width",
+            AppMessageDialog.Show(this, ex.Message, "Could not save navigation-pane width",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -2096,7 +2096,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             UnplayedOnlyMenuItem.IsChecked = _settings.ShowUnplayedOnly;
-            MessageBox.Show(this, ex.Message, "Could not save view setting", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not save view setting", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
@@ -2120,7 +2120,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StarredOnlyMenuItem.IsChecked = _settings.ShowStarredOnly;
-            MessageBox.Show(this, ex.Message, "Could not save view setting", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not save view setting", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
@@ -2144,7 +2144,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             FavoriteCategoriesOnlyMenuItem.IsChecked = _settings.ShowFavoriteCategoriesOnly;
-            MessageBox.Show(this, ex.Message, "Could not save view setting", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not save view setting", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
@@ -2222,7 +2222,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ApplyArticleListWidthRatio(_articleListWidthRatio);
-            MessageBox.Show(this, ex.Message, "Could not save divider position", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not save divider position", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -2259,7 +2259,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ApplyArticleImageHeightRatio(_articleImageHeightRatio);
-            MessageBox.Show(this, ex.Message, "Could not save divider position", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not save divider position", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -2379,7 +2379,7 @@ public partial class MainWindow : Window
         {
             UpdateLibraryCounts();
             DiagnosticLog.Exception("Could not save scrolled article read state", ex);
-            MessageBox.Show(this, ex.Message, "Could not mark articles as read", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not mark articles as read", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -2607,7 +2607,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = $"Could not open search: {ex.Message}";
-            MessageBox.Show(this, ex.Message, "Could not open search", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not open search", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -2627,7 +2627,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = $"Could not copy article text: {ex.Message}";
-            MessageBox.Show(this, ex.Message, "Could not copy article text", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not copy article text", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -2992,7 +2992,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = $"Could not open AI chat: {ex.Message}";
-            MessageBox.Show(this, ex.Message, "Could not open AI chat", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not open AI chat", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -3040,7 +3040,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = $"Could not open share composer: {ex.Message}";
-            MessageBox.Show(this, ex.Message, "Could not share article", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not share article", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -3055,7 +3055,7 @@ public partial class MainWindow : Window
         var articleFolder = Path.GetFullPath(_currentArticle.ArticleFolderPath);
         if (!Directory.Exists(articleFolder))
         {
-            MessageBox.Show(
+            AppMessageDialog.Show(
                 this,
                 $"The article folder does not exist: {articleFolder}",
                 "Could not open article folder",
@@ -3075,7 +3075,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
+            AppMessageDialog.Show(
                 this,
                 ex.Message,
                 "Could not open article folder",
@@ -3091,7 +3091,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var confirmation = MessageBox.Show(
+        var confirmation = AppMessageDialog.Show(
             this,
             $"Rebuild \"{article.Title}\" from its current feed entry?\n\nThis permanently replaces its audio and cached media, including images. This may take a few moments.",
             "Rebuild Article",
@@ -3114,48 +3114,36 @@ public partial class MainWindow : Window
 
     private MissingAudioChoice PromptMissingAudio(ArticleAudio article)
     {
-        var choice = MissingAudioChoice.Cancel;
-        var dialog = new Window
-        {
-            Title = "Audio missing",
-            Owner = IsVisible ? this : null,
-            WindowStartupLocation = IsVisible ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            MaxWidth = 480,
-            ResizeMode = ResizeMode.NoResize,
-            ShowInTaskbar = false
-        };
-        dialog.SetResourceReference(BackgroundProperty, "SurfaceBackgroundBrush");
-        var message = new TextBlock
-        {
-            Text = $"The audio for \"{article.Title}\" could not be generated.\n\n{article.AudioError}\n\nHow would you like to continue?",
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 16)
-        };
-        message.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        Button CreateButton(string text, MissingAudioChoice result, bool isCancel = false)
-        {
-            var button = new Button { Content = text, Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(8, 0, 0, 0), IsCancel = isCancel };
-            button.Click += (_, _) =>
-            {
-                choice = result;
-                dialog.DialogResult = true;
-            };
-            return button;
-        }
-
-        var retry = CreateButton("Rebuild (Edge TTS)", MissingAudioChoice.RetryEdgeTts);
-        retry.IsDefault = true;
-        buttons.Children.Add(retry);
-        buttons.Children.Add(CreateButton("Use Windows Speech", MissingAudioChoice.UseWindowsSpeech));
-        buttons.Children.Add(CreateButton("Cancel", MissingAudioChoice.Cancel, isCancel: true));
-        var root = new StackPanel { Margin = new Thickness(20) };
-        root.Children.Add(message);
-        root.Children.Add(buttons);
-        dialog.Content = root;
-        dialog.ShowDialog();
-        return choice;
+        var choice = AppMessageDialog.ShowChoices(
+            IsVisible ? this : null,
+            $"The audio for \"{article.Title}\" could not be generated.\n\n{article.AudioError}\n\nHow would you like to continue?",
+            "Audio missing",
+            MessageBoxImage.Error,
+            [
+                new ThemedDialogButton
+                {
+                    Label = "Rebuild (Edge TTS)",
+                    ChoiceId = nameof(MissingAudioChoice.RetryEdgeTts),
+                    Result = MessageBoxResult.Yes,
+                    IsDefault = true
+                },
+                new ThemedDialogButton
+                {
+                    Label = "Use Windows Speech",
+                    ChoiceId = nameof(MissingAudioChoice.UseWindowsSpeech),
+                    Result = MessageBoxResult.No
+                },
+                new ThemedDialogButton
+                {
+                    Label = "Cancel",
+                    ChoiceId = nameof(MissingAudioChoice.Cancel),
+                    Result = MessageBoxResult.Cancel,
+                    IsCancel = true
+                }
+            ]);
+        return Enum.TryParse<MissingAudioChoice>(choice, out var parsed)
+            ? parsed
+            : MissingAudioChoice.Cancel;
     }
 
     private async Task HandleMissingAudioAsync(ArticleAudio article)
@@ -3236,7 +3224,7 @@ public partial class MainWindow : Window
                 : $"Rebuilt audio and media: {rebuilt.Title}";
             if (result.MediaWarnings.Count > 0)
             {
-                MessageBox.Show(
+                AppMessageDialog.Show(
                     this,
                     $"The article audio was rebuilt, but some media could not be downloaded:\n\n{string.Join("\n\n", result.MediaWarnings)}",
                     "Article rebuilt with media warnings",
@@ -3247,7 +3235,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = $"Article rebuild failed: {ex.Message}";
-            MessageBox.Show(
+            AppMessageDialog.Show(
                 this,
                 $"{ex.Message}\n\n{ex.GetType().FullName}",
                 "Could not rebuild article",
@@ -3297,7 +3285,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            MessageBox.Show(owner, ex.Message, "Could not open article", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(owner, ex.Message, "Could not open article", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
         }
     }
@@ -3456,7 +3444,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Could not mark articles as read", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not mark articles as read", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -3468,7 +3456,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var confirmation = MessageBox.Show(
+        var confirmation = AppMessageDialog.Show(
             this,
             $"Delete {selected.Count} selected article(s), including their audio and saved details?",
             "Delete articles",
@@ -3512,7 +3500,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             UpdateFilter();
-            MessageBox.Show(this, ex.Message, "Could not delete articles", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not delete articles", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -3590,7 +3578,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             e.Handled = true;
-            MessageBox.Show(this, ex.Message, "Could not load feed categories", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not load feed categories", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -3630,7 +3618,7 @@ public partial class MainWindow : Window
         if (blockingCategory)
         {
             var unreadCount = articlesToRemove.Count(article => !article.IsPlayed);
-            var confirmation = MessageBox.Show(
+            var confirmation = AppMessageDialog.Show(
                 this,
                 $"Blocking category {action.Category} will remove unread {unreadCount} / total {articlesToRemove.Count} articles.",
                 "Block feed category",
@@ -3697,7 +3685,7 @@ public partial class MainWindow : Window
             var title = blockingCategory && categoryPreferenceSaved
                 ? "Could not remove all articles in category"
                 : "Could not update feed category";
-            MessageBox.Show(this, ex.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
             if (categoryPreferenceSaved)
             {
                 UpdateFilter();
@@ -4024,7 +4012,7 @@ public partial class MainWindow : Window
             _isPlaying = false;
             _positionTimer.Stop();
             StatusText.Text = $"Audio file not found: {audioPath}";
-            MessageBox.Show(
+            AppMessageDialog.Show(
                 this,
                 $"The selected article audio file could not be found:\n{audioPath}",
                 "Article audio missing",
@@ -4347,7 +4335,7 @@ public partial class MainWindow : Window
         UpdateArticleMediaLayout();
         StatusText.Text = $"{(failedSegment == AudioSegment.Title ? "Title playback" : "Playback")} failed: {e.ErrorException.Message}";
         UpdateSystemMediaTransportControls();
-        MessageBox.Show(
+        AppMessageDialog.Show(
             this,
             e.ErrorException.Message,
             failedSegment == AudioSegment.Title ? "Title playback failed" : "Playback failed",
@@ -4724,7 +4712,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             DiagnosticLog.Exception("Could not hide matching keywords", ex);
-            MessageBox.Show(this, ex.Message, "Could not hide matching keywords", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not hide matching keywords", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -4757,7 +4745,7 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 DiagnosticLog.Exception("Could not remove favorite category", ex);
-                MessageBox.Show(this, ex.Message, "Could not remove favorite category", MessageBoxButton.OK, MessageBoxImage.Error);
+                AppMessageDialog.Show(this, ex.Message, "Could not remove favorite category", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             return;
         }
@@ -4770,7 +4758,7 @@ public partial class MainWindow : Window
             !string.Equals(Normalize(phrase), Normalize(e.Pill.Phrase), StringComparison.OrdinalIgnoreCase)).ToList();
         if (updatedPhrases.Count == oldPhrases.Count)
         {
-            MessageBox.Show(this, "The keyword is no longer in settings.", "Could not delete keyword", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppMessageDialog.Show(this, "The keyword is no longer in settings.", "Could not delete keyword", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -4798,7 +4786,7 @@ public partial class MainWindow : Window
                 _settings.StarredPhrases = oldPhrases;
             }
             DiagnosticLog.Exception("Could not delete keyword", ex);
-            MessageBox.Show(this, ex.Message, "Could not delete keyword", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, "Could not delete keyword", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
@@ -5244,7 +5232,7 @@ public partial class MainWindow : Window
             Window owner = _tickerWindow is { IsVisible: true } ticker ? ticker : this;
             if (!TryGetArticleUri(target.ArticleUrl, out _))
             {
-                MessageBox.Show(owner, "This article does not have a valid source URL.", "Could not open article",
+                AppMessageDialog.Show(owner, "This article does not have a valid source URL.", "Could not open article",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }

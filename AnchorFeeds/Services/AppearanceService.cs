@@ -6,6 +6,8 @@ public static class AppearanceService
 {
     public static event EventHandler? AppearanceChanged;
 
+    public static bool IsInitialized { get; private set; }
+
     public static void Apply(AppSettings settings)
     {
         UserSkinService.RefreshCatalog(settings.PortableMode);
@@ -26,5 +28,7 @@ public static class AppearanceService
                 WindowBackdropService.Apply(window);
             }
         }
+
+        IsInitialized = true;
     }
 }

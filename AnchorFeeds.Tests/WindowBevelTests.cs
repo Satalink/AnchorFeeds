@@ -33,6 +33,17 @@ public sealed class WindowBevelTests
         Assert.Equal(0, WindowBevelComposition.EffectiveWidth(0, maximized: false));
     }
 
+    [Fact]
+    public void DialogWidth_ScalesBeveledSkinsAndKeepsClassicCollapsed()
+    {
+        Assert.Equal(0, WindowBevelComposition.DialogWidth(0));
+        Assert.Equal(10, WindowBevelComposition.DialogWidth(25));
+        Assert.Equal(6, WindowBevelComposition.DialogWidth(10));
+        Assert.Equal(4, WindowBevelComposition.DialogWidth(4));
+        Assert.Equal(12, WindowBevelComposition.DialogWidth(30));
+        Assert.True(WindowBevelComposition.DialogWidth(25) < 25);
+    }
+
     [Theory]
     [InlineData(SkinCatalog.BroadcastStudio)]
     [InlineData(SkinCatalog.ModernGlass)]

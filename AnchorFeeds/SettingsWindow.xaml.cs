@@ -52,18 +52,18 @@ public partial class SettingsWindow : Window
     private void RunMaintenance(string prompt, string title, Func<string>? action)
     {
         if (action is null ||
-            MessageBox.Show(this, prompt, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            AppMessageDialog.Show(this, prompt, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
         {
             return;
         }
 
         try
         {
-            MessageBox.Show(this, action(), title, MessageBoxButton.OK, MessageBoxImage.Information);
+            AppMessageDialog.Show(this, action(), title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+            AppMessageDialog.Show(this, ex.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -334,7 +334,7 @@ public partial class SettingsWindow : Window
             throw new InvalidOperationException("The settings help button is missing its help text.");
         }
 
-        MessageBox.Show(this, helpText, "Settings help", MessageBoxButton.OK, MessageBoxImage.Information);
+        AppMessageDialog.Show(this, helpText, "Settings help", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void AddFeedButton_Click(object sender, RoutedEventArgs e)
@@ -377,7 +377,7 @@ public partial class SettingsWindow : Window
 
         if (group.Key.Equals(FeedGroupConfiguration.OtherKey, StringComparison.OrdinalIgnoreCase))
         {
-            MessageBox.Show(this, "The Other / Uncategorized group is required and cannot be removed.",
+            AppMessageDialog.Show(this, "The Other / Uncategorized group is required and cannot be removed.",
                 "Cannot remove group", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -388,7 +388,7 @@ public partial class SettingsWindow : Window
         var fallbackLabel = _feedGroups.First(candidate =>
             candidate.Key.Equals(FeedGroupConfiguration.OtherKey, StringComparison.OrdinalIgnoreCase)).Label;
         if (assignedFeeds.Count > 0 &&
-            MessageBox.Show(this,
+            AppMessageDialog.Show(this,
                 $"Move {assignedFeeds.Count} assigned feed(s) to '{fallbackLabel}' and remove this group?",
                 "Remove group", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
@@ -431,7 +431,7 @@ public partial class SettingsWindow : Window
 
         if (!Uri.TryCreate(feed.Url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
         {
-            MessageBox.Show(
+            AppMessageDialog.Show(
                 this,
                 "Enter a valid feed URL before configuring its categories.",
                 "Feed URL required",
@@ -888,7 +888,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex) when (ex is IOException or ArgumentOutOfRangeException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, ex.Message, "Invalid settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AppMessageDialog.Show(this, ex.Message, "Invalid settings", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
