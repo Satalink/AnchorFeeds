@@ -39,6 +39,7 @@
             <RowDefinition Height="0" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Grid x:Name="ArticleLayoutGrid" Grid.Row="1">
@@ -52,12 +53,21 @@
 
             <Border x:Name="NavigationPane" Grid.Column="0"
                     Background="{DynamicResource SidebarBackgroundBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{DynamicResource SkinBorderThickness}"
-                    CornerRadius="{DynamicResource CardCornerRadius}">
+                    BorderBrush="{DynamicResource SidebarBorderBrush}" BorderThickness="{DynamicResource SkinBorderThickness}"
+                    CornerRadius="{DynamicResource CardCornerRadius}"
+                    TextElement.Foreground="{DynamicResource SidebarForegroundBrush}"
+                    Margin="{Binding PaneMargin, Source={x:Static services:SkinState.Current}}"
+                    Effect="{Binding CardEffect, Source={x:Static services:SkinState.Current}}">
+                <Border.Resources>
+                    <Style TargetType="Expander">
+                        <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundBrush}" />
+                    </Style>
+                </Border.Resources>
                 <Grid>
                     <DockPanel x:Name="NavigationPaneContent" Margin="8">
                         <DockPanel DockPanel.Dock="Top" Margin="2,0,2,8">
                             <TextBlock Text="Navigate" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource SidebarForegroundBrush}"
                                        VerticalAlignment="Center" />
                             <Button x:Name="CollapseNavigationPaneButton" DockPanel.Dock="Right"
                                     Padding="4,2" Margin="4,0,0,0" Click="CollapseNavigationPaneButton_Click"
@@ -70,19 +80,19 @@
                         </DockPanel>
                         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                             <Button x:Name="AllFeedsNavigationButton" Content="All feeds"
-                                    HorizontalContentAlignment="Left" Padding="8,5"
+                                    Style="{StaticResource NavigationButtonStyle}"
                                     Click="AllFeedsNavigationButton_Click" />
                             <Button x:Name="StarredNavigationButton" Content="Starred"
-                                    HorizontalContentAlignment="Left" Padding="8,5"
+                                    Style="{StaticResource NavigationButtonStyle}"
                                     Click="StarredNavigationButton_Click" />
                             <Button x:Name="FavoritesNavigationButton" Content="Favorites"
-                                    HorizontalContentAlignment="Left" Padding="8,5"
+                                    Style="{StaticResource NavigationButtonStyle}"
                                     Click="FavoritesNavigationButton_Click" />
                             <Button x:Name="SearchNavigationButton" Content="Search"
-                                    HorizontalContentAlignment="Left" Padding="8,5"
+                                    Style="{StaticResource NavigationButtonStyle}"
                                     Click="SearchNavigationButton_Click" />
                             <Button x:Name="HistoryNavigationButton" Content="View and listening history  ▸"
-                                    HorizontalContentAlignment="Left" Padding="8,5"
+                                    Style="{StaticResource NavigationButtonStyle}"
                                     ToolTip="Show or hide view and listening history"
                                     Click="HistoryNavigationButton_Click" />
                         </StackPanel>
@@ -90,7 +100,7 @@
                             <TextBlock x:Name="NavigationOptionsDescriptionText"
                                        Text="Search ignores other library filters. Use these options to narrow the results."
                                        Margin="2,0,2,6" FontSize="11" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                       Foreground="{DynamicResource SidebarMutedBrush}" />
                             <TextBox x:Name="NavigationSearchTextBox" Margin="2,0,2,5"
                                      Padding="5,4" ToolTip="Search titles, categories, and article text"
                                      TextChanged="NavigationSearchTextBox_TextChanged" />
@@ -125,23 +135,25 @@
                                 <ComboBoxItem Content="Listened to" Tag="listened" />
                             </ComboBox>
                             <TextBlock x:Name="NavigationResultCountText" Margin="2,0,2,6" FontSize="11"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                       Foreground="{DynamicResource SidebarMutedBrush}" />
                         </StackPanel>
                         <Border DockPanel.Dock="Top" Height="1" Margin="2,0,2,6"
                                 Background="{DynamicResource BorderBrush}" />
                         <TextBlock DockPanel.Dock="Top" Text="Ctrl-click groups, feeds, or categories to combine filters"
                                    Margin="4,0,4,5" FontSize="11"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Foreground="{DynamicResource SidebarMutedBrush}"
                                    TextWrapping="Wrap" />
                         <StackPanel DockPanel.Dock="Bottom" Margin="2,6,2,0">
                             <TextBlock x:Name="ExportProgressText" Margin="2,0,2,5"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Foreground="{DynamicResource SidebarMutedBrush}"
                                        TextWrapping="Wrap" Visibility="Collapsed" />
                             <ProgressBar x:Name="ExportProgressBar" Height="10" Margin="2,0,2,6"
                                          Minimum="0" Maximum="100" Value="0"
                                          Visibility="Collapsed" />
                             <Button x:Name="ExportLibraryButton" Content="Export commute MP3"
                                     HorizontalContentAlignment="Center" Padding="8,7"
+                                    Background="{DynamicResource PrimaryActionBackgroundBrush}"
+                                    Foreground="{DynamicResource PrimaryActionForegroundBrush}"
                                     Click="ExportLibraryButton_Click"
                                     ToolTip="Export the currently visible Feeds Library articles as one MP3">
                                 <Button.ContextMenu>
@@ -181,7 +193,8 @@
             <DockPanel Grid.Column="2">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" LastChildFill="False">
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Feed Library" FontSize="18" FontWeight="SemiBold"
+                        <TextBlock Text="Feed Library" FontSize="{DynamicResource HeadlineFontSize}" FontWeight="SemiBold"
+                                   FontFamily="{DynamicResource HeadlineFontFamily}"
                                    Margin="12,0,0,0" VerticalAlignment="Center" />
                         <TextBlock x:Name="LibraryCountsText" Margin="8,0,0,0" FontSize="14"
                                    FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"
@@ -281,7 +294,7 @@
                 </DockPanel>
                 <ListBox x:Name="ArticleList" SelectionChanged="ArticleList_SelectionChanged"
                          SelectionMode="Extended"
-                         Background="{DynamicResource SurfaceBackgroundBrush}"
+                         Background="{Binding LibraryBackground, Source={x:Static services:SkinState.Current}}"
                          Foreground="{DynamicResource TextPrimaryBrush}"
                          BorderBrush="{DynamicResource BorderBrush}"
                          VirtualizingPanel.IsVirtualizing="True"
@@ -330,9 +343,26 @@
                     </ListBox.GroupStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Border Padding="8,7" Background="Transparent"
+                            <Border Padding="{Binding ListItemPadding, Source={x:Static services:SkinState.Current}}"
+                                    Margin="{Binding ListItemMargin, Source={x:Static services:SkinState.Current}}"
                                     PreviewMouseRightButtonDown="ArticleItem_PreviewMouseRightButtonDown"
-                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="{Binding ListItemBorderThickness, Source={x:Static services:SkinState.Current}}"
+                                    CornerRadius="{Binding ListItemCornerRadius, Source={x:Static services:SkinState.Current}}">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background"
+                                                Value="{Binding ListItemBackground, Source={x:Static services:SkinState.Current}}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsPlayed}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource ReadArticleBackgroundBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource SelectedBackgroundBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
@@ -362,7 +392,9 @@
                                                 PreviewMouseLeftButtonDown="ArticleTitleButton_PreviewMouseLeftButtonDown"
                                                 Click="ArticleTitleButton_Click">
                                             <TextBlock Text="{Binding Title}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                                                       MaxHeight="60" />
+                                                       MaxHeight="72"
+                                                       FontFamily="{Binding HeadlineFont, Source={x:Static services:SkinState.Current}}"
+                                                       FontSize="{Binding ListTitleFontSize, Source={x:Static services:SkinState.Current}}" />
                                             <Button.Style>
                                                 <Style TargetType="Button">
                                                     <Setter Property="Background" Value="Transparent" />
@@ -394,8 +426,10 @@
                                         </Button>
                                         <StackPanel Grid.Row="1" Margin="0,4,0,0">
                                             <TextBlock Text="{Binding FeedDisplayName}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       FontFamily="{DynamicResource BodyFontFamily}"
                                                        FontSize="11" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding RelativeDateTime}"
+                                                       FontFamily="{DynamicResource BodyFontFamily}"
                                                        Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" />
                                             <TextBlock Text="{Binding LastActivityAt, StringFormat='Last activity: {0:g}'}"
                                                        Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11">
@@ -554,7 +588,9 @@
 
             <Border Grid.Column="4" Background="{DynamicResource SurfaceBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="{DynamicResource SkinBorderThickness}"
-                    CornerRadius="{DynamicResource CardCornerRadius}" Padding="22">
+                    CornerRadius="{DynamicResource CardCornerRadius}"
+                    Padding="{Binding PlayerPadding, Source={x:Static services:SkinState.Current}}"
+                    Effect="{Binding CardEffect, Source={x:Static services:SkinState.Current}}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -583,7 +619,9 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <TextBlock x:Name="NowPlayingTitle" Text="Select an article to listen"
-                                       FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       FontFamily="{Binding HeadlineFont, Source={x:Static services:SkinState.Current}}"
+                                       FontSize="{Binding PlayerTitleFontSize, Source={x:Static services:SkinState.Current}}"
+                                       FontWeight="SemiBold" TextWrapping="Wrap"
                                        VerticalAlignment="Top" />
                             <DockPanel Grid.Row="1" LastChildFill="False" Margin="0,8,0,0">
                           <Button x:Name="RebuildArticleButton" DockPanel.Dock="Right" Padding="6,0"
@@ -723,7 +761,9 @@
                                       Visibility="Collapsed"
                                       DragCompleted="ArticleImageTextSplitter_DragCompleted" />
                         <Border x:Name="ArticleTextPanel" Grid.Row="2" Background="{DynamicResource ArticleTextBackgroundBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10">
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="{DynamicResource CardCornerRadius}"
+                                Padding="{Binding ReadingPadding, Source={x:Static services:SkinState.Current}}">
                             <FlowDocumentScrollViewer x:Name="ArticleTextContent"
                                                       VerticalScrollBarVisibility="Auto"
                                                       IsSelectionEnabled="True"
@@ -751,7 +791,16 @@
                             </FlowDocumentScrollViewer>
                         </Border>
                     </Grid>
-                    <DockPanel Grid.Row="2" LastChildFill="True">
+                    <ContentControl x:Name="PlayerTransportSlot" Grid.Row="2">
+                    <Border x:Name="PlayerTransportChrome"
+                            CornerRadius="{Binding PlayerBarCornerRadius, Source={x:Static services:SkinState.Current}}"
+                            Padding="{Binding PlayerBarPadding, Source={x:Static services:SkinState.Current}}"
+                            Margin="{Binding PlayerBarMargin, Source={x:Static services:SkinState.Current}}"
+                            Background="{Binding PlayerBarBackground, Source={x:Static services:SkinState.Current}}"
+                            BorderBrush="{Binding PlayerBarBorderBrush, Source={x:Static services:SkinState.Current}}"
+                            BorderThickness="{Binding PlayerBarBorderThickness, Source={x:Static services:SkinState.Current}}"
+                            Effect="{Binding PlayerBarEffect, Source={x:Static services:SkinState.Current}}">
+                    <DockPanel x:Name="PlayerTransport" LastChildFill="True">
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Padding="7" Margin="0,0,4,0" Click="PreviousButton_Click"
                                     ToolTip="Previous" AutomationProperties.Name="Previous">
@@ -812,8 +861,16 @@
                                 <TextBlock x:Name="DurationText" Grid.Column="1" Margin="12,0,0,0"
                                            Text="0:00.00" TextAlignment="Right" />
                             </Grid>
+                            <TextBlock Text="{Binding PlayerCaption, Source={x:Static services:SkinState.Current}}"
+                                       Visibility="{Binding PlayerCaptionVisibility, Source={x:Static services:SkinState.Current}}"
+                                       FontFamily="{DynamicResource BodyFontFamily}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,2,0,0" />
                         </StackPanel>
                     </DockPanel>
+                    </Border>
+                    </ContentControl>
                     <MediaElement x:Name="AudioPlayer" Grid.Row="2" Height="1" Opacity="0"
                                   LoadedBehavior="Manual" UnloadedBehavior="Stop"
                                   MediaOpened="AudioPlayer_MediaOpened" MediaEnded="AudioPlayer_MediaEnded"
@@ -822,7 +879,13 @@
             </Border>
         </Grid>
 
-        <DockPanel Grid.Row="2" Margin="0,4,0,0">
+        <Border x:Name="BottomPlayerHost" Grid.Row="2" Visibility="Collapsed"
+                Background="{DynamicResource SurfaceBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="18,8,18,6" />
+
+        <DockPanel Grid.Row="3" Margin="0,4,0,0">
             <ProgressBar x:Name="GenerationProgress" DockPanel.Dock="Right" Width="170" Height="12"
                          IsIndeterminate="True" Visibility="Collapsed" Margin="4,0,0,0" />
             <TextBlock x:Name="StatusText" Text="Ready" Foreground="{DynamicResource TextSecondaryBrush}"

@@ -17,5 +17,12 @@ public static class AppearanceService
         ThemeService.Apply(theme, customTheme);
         SkinService.Apply(skin);
         AppearanceChanged?.Invoke(null, EventArgs.Empty);
+        if (System.Windows.Application.Current is { } application)
+        {
+            foreach (System.Windows.Window window in application.Windows)
+            {
+                WindowBackdropService.Apply(window);
+            }
+        }
     }
 }

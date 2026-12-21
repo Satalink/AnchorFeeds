@@ -37,6 +37,46 @@
         <SolidColorBrush x:Key="SelectedBackgroundBrush" Color="#FFD5E5F5" />
         <SolidColorBrush x:Key="MenuHoverBackgroundBrush" Color="#FF2563A6" />
         <SolidColorBrush x:Key="MenuHoverTextBrush" Color="#FFFFFFFF" />
+        <SolidColorBrush x:Key="SidebarForegroundBrush" Color="#FF20252B" />
+        <SolidColorBrush x:Key="SidebarMutedBrush" Color="#FF606B78" />
+        <SolidColorBrush x:Key="SidebarBorderBrush" Color="#FFE2E5E9" />
+        <SolidColorBrush x:Key="SidebarHoverBrush" Color="#FFD5E5F5" />
+        <SolidColorBrush x:Key="NavButtonBackgroundBrush" Color="#FFF8F9FA" />
+        <SolidColorBrush x:Key="NavButtonForegroundBrush" Color="#FF20252B" />
+        <SolidColorBrush x:Key="PrimaryActionBackgroundBrush" Color="#FFF8F9FA" />
+        <SolidColorBrush x:Key="PrimaryActionForegroundBrush" Color="#FF20252B" />
+        <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="TitleBarFontSize">13</sys:Double>
+        <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="PlayerTitleFontSize">24</sys:Double>
+
+        <Style x:Key="NavigationButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource NavButtonBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource NavButtonForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SidebarBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="NavBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource ButtonCornerRadius}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="NavBorder" Property="Background"
+                                        Value="{DynamicResource SidebarHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
         <Style x:Key="ScrollThumbStyle" TargetType="{x:Type Thumb}">
             <Setter Property="Template">
@@ -127,9 +167,45 @@
             <Setter Property="Background" Value="{DynamicResource ElevatedBackgroundBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource ButtonCornerRadius}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              RecognizesAccessKey="True"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush"
+                                        Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="Background"
+                                        Value="{DynamicResource SelectedBackgroundBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="{x:Type Expander}">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style x:Key="NavigationTreeButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource SidebarForegroundBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
         </Style>
         <Style TargetType="{x:Type CheckBox}">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
@@ -176,6 +252,18 @@
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type TextBox}">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource InputCornerRadius}">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="{x:Type ComboBox}">
             <Setter Property="Background" Value="{DynamicResource SurfaceBackgroundBrush}" />
@@ -190,7 +278,8 @@
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="{x:Type ToggleButton}">
                                         <Border Background="{DynamicResource SurfaceBackgroundBrush}"
-                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                CornerRadius="{DynamicResource InputCornerRadius}">
                                             <Path HorizontalAlignment="Right" VerticalAlignment="Center"
                                                   Margin="0,0,8,0" Data="M 0,0 L 4,4 L 8,0 Z"
                                                   Fill="{DynamicResource TextPrimaryBrush}" />
@@ -215,7 +304,8 @@
                                 <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                                         MaxHeight="{TemplateBinding MaxDropDownHeight}"
                                         Background="{DynamicResource SurfaceBackgroundBrush}"
-                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="{DynamicResource InputCornerRadius}">
                                     <ScrollViewer>
                                         <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
                                     </ScrollViewer>

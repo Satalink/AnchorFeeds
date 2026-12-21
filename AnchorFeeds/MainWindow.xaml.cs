@@ -79,6 +79,7 @@ public partial class MainWindow : Window
         set
         {
             _isPlayingState = value;
+            SkinState.Current.SetAudioPlaying(value);
             UpdatePlayPauseButton();
         }
     }
@@ -350,6 +351,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         FramelessWindow.Attach(this, TitleBarChrome);
+        AppearanceService.AppearanceChanged += (_, _) => ApplySkinLayout();
+        ApplySkinLayout();
         Activated += (_, _) => UpdateChromeBorder();
         Deactivated += (_, _) => UpdateChromeBorder();
         IsVisibleChanged += (_, _) =>
@@ -1510,11 +1513,9 @@ public partial class MainWindow : Window
             {
                 Content = $"{groupOption.Label}  [{articleCount}]",
                 Tag = groupOption.Key,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Style = (Style)FindResource("NavigationTreeButtonStyle"),
                 Padding = new Thickness(8, 4, 4, 4),
                 Margin = new Thickness(0, 1, 0, 1),
-                BorderThickness = new Thickness(0),
-                Background = Brushes.Transparent,
                 FontWeight = IsFeedGroupSelected(groupOption.Key)
                     ? FontWeights.SemiBold
                     : FontWeights.Normal
@@ -1555,11 +1556,9 @@ public partial class MainWindow : Window
                 {
                     Content = $"{category}  [{count}]",
                     Tag = new FeedCategorySelection(GetFeedIdentity(feed), category),
-                    HorizontalContentAlignment = HorizontalAlignment.Left,
+                    Style = (Style)FindResource("NavigationTreeButtonStyle"),
                     Padding = new Thickness(18, 4, 4, 4),
                     Margin = new Thickness(0, 1, 0, 1),
-                    BorderThickness = new Thickness(0),
-                    Background = Brushes.Transparent,
                     FontWeight = IsFeedCategorySelected(feed, category)
                         ? FontWeights.SemiBold
                         : FontWeights.Normal
@@ -1572,11 +1571,9 @@ public partial class MainWindow : Window
             {
                 Content = $"{feed.FeedDisplayName}  [{articles.Count}]",
                 Tag = new FeedCategorySelection(GetFeedIdentity(feed), null),
-                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Style = (Style)FindResource("NavigationTreeButtonStyle"),
                 Padding = new Thickness(8, 5, 4, 5),
                 Margin = new Thickness(0, 2, 0, 0),
-                BorderThickness = new Thickness(0),
-                Background = Brushes.Transparent,
                 FontWeight = IsFeedSelected(feed) ? FontWeights.SemiBold : FontWeights.Normal
             };
             feedButton.Click += FeedNavigationButton_Click;
@@ -5226,6 +5223,35 @@ public partial class MainWindow : Window
     }
 
     public void ExitFromChromeClose() => ExitFromTray();
+
+    private void ApplySkinLayout()
+    {
+        if (PlayerTransportChrome is null || PlayerTransportSlot is null || BottomPlayerHost is null)
+        {
+            return;
+        }
+
+        var editorial = SkinState.Current.PlayerBarStyle.Equals("editorial", StringComparison.OrdinalIgnoreCase);
+        if (editorial)
+        {
+            if (!ReferenceEquals(BottomPlayerHost.Child, PlayerTransportChrome))
+            {
+                PlayerTransportSlot.Content = null;
+                BottomPlayerHost.Child = PlayerTransportChrome;
+            }
+
+            BottomPlayerHost.Visibility = Visibility.Visible;
+            return;
+        }
+
+        if (!ReferenceEquals(PlayerTransportSlot.Content, PlayerTransportChrome))
+        {
+            BottomPlayerHost.Child = null;
+            PlayerTransportSlot.Content = PlayerTransportChrome;
+        }
+
+        BottomPlayerHost.Visibility = Visibility.Collapsed;
+    }
 
     private void UpdateChromeBorder()
     {

@@ -13,6 +13,7 @@ public static class ThemeService
     private static string _currentTheme = ThemeCatalog.Light;
 
     public static string CurrentTheme => _currentTheme;
+    public static ThemeTokens CurrentPalette { get; private set; } = ThemeCatalog.LightPalette.Clone();
 
     static ThemeService()
     {
@@ -57,6 +58,12 @@ public static class ThemeService
     private static void ApplyPalette(ThemeTokens palette)
     {
         palette.Validate(_currentTheme);
+        CurrentPalette = palette.Clone();
+        if (Application.Current is null)
+        {
+            return;
+        }
+
         var resources = Application.Current.Resources;
         resources["WindowBackgroundBrush"] = Brush(palette.WindowBackground);
         resources["TitleBarBackgroundBrush"] = Brush(palette.TitleBarBackground);

@@ -153,9 +153,9 @@ public static class UserSkinService
 
         var folderId = InferIdFromPath(fullManifestPath, fullRoot);
         var id = SkinCatalog.Normalize(string.IsNullOrWhiteSpace(manifest.Id) ? folderId : manifest.Id);
-        if (!SkinIdPattern.IsMatch(id) || id.Equals(SkinCatalog.Classic, StringComparison.OrdinalIgnoreCase))
+        if (!SkinIdPattern.IsMatch(id) || SkinCatalog.IsBuiltInId(id))
         {
-            throw new InvalidDataException("Skin id must be a short lowercase name such as 'studio-night' and cannot be 'classic'.");
+            throw new InvalidDataException("Skin id must be a short lowercase name such as 'studio-night' and cannot reuse a built-in skin id.");
         }
 
         var displayName = string.IsNullOrWhiteSpace(manifest.DisplayName) ? id : manifest.DisplayName.Trim();

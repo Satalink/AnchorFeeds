@@ -5,6 +5,7 @@
     <sys:Double x:Key="HeadlineFontSize">18</sys:Double>
     <FontFamily x:Key="BodyFontFamily">Segoe UI</FontFamily>
     <sys:Double x:Key="BodyFontSize">12</sys:Double>
+    <sys:Double x:Key="PlayerTitleFontSize">24</sys:Double>
     <CornerRadius x:Key="CardCornerRadius">8</CornerRadius>
     <CornerRadius x:Key="ButtonCornerRadius">0</CornerRadius>
     <CornerRadius x:Key="InputCornerRadius">0</CornerRadius>
@@ -16,6 +17,11 @@
     <sys:String x:Key="CardElevation">none</sys:String>
     <sys:String x:Key="PlayerBarStyle">classic</sys:String>
     <sys:String x:Key="BackdropCapability">none</sys:String>
+    <sys:String x:Key="BackdropMode">none</sys:String>
     <sys:Double x:Key="TitleBarHeight">36</sys:Double>
     <sys:Double x:Key="TitleBarCaptionHeight">36</sys:Double>
+    <sys:Double x:Key="TitleBarFontSize">13</sys:Double>
+    <sys:Boolean x:Key="ShowOnAirBadge">False</sys:Boolean>
+    <sys:String x:Key="SidebarStyle">standard</sys:String>
+    <sys:String x:Key="ListItemStyle">row</sys:String>
 </ResourceDictionary>

@@ -14,7 +14,7 @@ AnchorFeeds loads skins as **plain YAML or JSON token files**. It never runs scr
 
 AnchorFeeds also scans the other location, so a skin dropped in either folder can still be found. If the same `id` exists in both places, the later scan wins: portable mode prefers the folder beside the executable last, and installed mode prefers `%LOCALAPPDATA%\anchorfeeds\skins` last.
 
-The built-in Classic skin is always available, even if the `skins` folder is empty.
+The included skins **Classic**, **Broadcast Studio**, **Modern Glass**, and **Editorial Desk** are always available, even if the `skins` folder is empty. A user skin cannot reuse those ids.
 
 ## Folder structure
 
@@ -59,13 +59,17 @@ tokens:
   border_thickness: 1
   card_elevation: subtle
   player_bar_style: classic
-  backdrop_capability: none
+  backdrop_mode: none
   title_bar_height: 36
+  player_title_font_size: 24
+  show_on_air_badge: false
+  sidebar_style: standard
+  list_item_style: row
 ```
 
 Rules:
 
-- `id` must be 1–64 characters: lowercase letters, digits, `.`, `_`, or `-`. It cannot be `classic`.
+- `id` must be 1–64 characters: lowercase letters, digits, `.`, `_`, or `-`. It cannot be `classic`, `broadcast-studio`, `modern-glass`, or `editorial-desk`.
 - `display_name` is the label shown in **Settings → Interface → Skin**.
 - Any omitted token inherits the Classic value.
 - Manifests must be 64 KB or smaller.
@@ -88,15 +92,32 @@ Rules:
 | `border_thickness` | Card and pane borders | `1` | `0`–`8` |
 | `card_elevation` | Card shadow style | `none` | `none`, `subtle`, `layered` |
 | `player_bar_style` | Player bar treatment | `classic` | `classic`, `broadcast`, `glass`, `editorial` |
-| `backdrop_capability` | Window backdrop / glass | `none` | `none`, `acrylic`, `mica` |
+| `backdrop_mode` | Window backdrop / glass | `none` | `none`, `acrylic`, `mica` |
 | `title_bar_height` | Custom title bar height | `36` | `24`–`64` |
+| `player_title_font_size` | Now-playing headline size | `24` | `12`–`48` |
+| `show_on_air_badge` | Title-bar **ON AIR** badge while audio plays | `false` | `true` or `false` |
+| `sidebar_style` | Navigation pane treatment | `standard` | `standard`, `contrast`, `floating` |
+| `list_item_style` | Feed Library item shape | `row` | `row`, `structured`, `card`, `editorial` |
 
-`player_bar_style` and `backdrop_capability` are part of the skin contract so later AnchorFeeds skins can use them. Classic currently keeps the existing player bar and an opaque backdrop even if a user skin names another style.
+`backdrop_capability` is accepted as an alias of `backdrop_mode`.
+
+Player bar styles:
+
+- `classic` keeps the original transport row inside the player.
+- `broadcast` uses a compact studio console bar with a **News Anchor voice** caption. The live audio waveform is not part of this skin.
+- `glass` uses a pill-shaped playback bar with rounded controls.
+- `editorial` moves a slim **News Anchor** strip to the bottom of the window.
+
+`backdrop_mode: mica` or `acrylic` asks Windows 11 for a real DWM system backdrop (`DwmSetWindowAttribute` / `WindowBackdropType`). On Windows 10, or when DWM rejects the request, AnchorFeeds keeps the same layout and uses a translucent or solid theme surface instead of failing.
+
+`sidebar_style: contrast` derives a high-contrast navigation pane from the active Theme. It does not hardcode a palette, so Light, Dark, Charcoal, and System Desktop stay legible.
+
+`show_on_air_badge: true` shows a subtle **ON AIR** badge in the title bar only while article audio is playing.
 
 ## How skins compose with themes
 
 1. The **Theme** supplies semantic colors: window, title bar, sidebar, surfaces, text, accent, borders, live indicator, and close-button hover.
-2. The **Skin** supplies structure: fonts, radii, spacing, borders, title bar height, elevation, player bar style, and backdrop capability.
+2. The **Skin** supplies structure: fonts, radii, spacing, borders, title bar height, elevation, player bar style, backdrop mode, sidebar treatment, list item shape, and the optional ON AIR badge.
 3. AnchorFeeds applies the theme brushes first, then the skin tokens. Changing Theme does not reset Skin, and changing Skin does not reset Theme.
 
 A user skin should not include color values. If you want a different palette, change the Theme, or wait for the Custom theme picker.

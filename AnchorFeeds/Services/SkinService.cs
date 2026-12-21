@@ -56,6 +56,18 @@ public static class SkinService
     public static void ApplyTokens(SkinTokens tokens)
     {
         tokens.Validate("skin");
+        var composition = SkinComposition.Compose(ThemeService.CurrentPalette, tokens);
+        SkinState.Current.Apply(
+            new SkinDefinition
+            {
+                Id = CurrentDefinition.Id,
+                DisplayName = CurrentDefinition.DisplayName,
+                ResourcePath = CurrentDefinition.ResourcePath,
+                Tokens = tokens,
+                IsBuiltIn = CurrentDefinition.IsBuiltIn
+            },
+            composition);
+
         if (Application.Current is null)
         {
             return;
@@ -66,6 +78,7 @@ public static class SkinService
         resources["HeadlineFontSize"] = tokens.HeadlineFontSize;
         resources["BodyFontFamily"] = new FontFamily(tokens.BodyFontFamily);
         resources["BodyFontSize"] = tokens.BodyFontSize;
+        resources["PlayerTitleFontSize"] = tokens.PlayerTitleFontSize;
         resources["CardCornerRadius"] = new CornerRadius(tokens.CardCornerRadius);
         resources["ButtonCornerRadius"] = new CornerRadius(tokens.ButtonCornerRadius);
         resources["InputCornerRadius"] = new CornerRadius(tokens.InputCornerRadius);
@@ -77,7 +90,28 @@ public static class SkinService
         resources["CardElevation"] = tokens.CardElevation;
         resources["PlayerBarStyle"] = tokens.PlayerBarStyle;
         resources["BackdropCapability"] = tokens.BackdropCapability;
+        resources["BackdropMode"] = tokens.BackdropCapability;
         resources["TitleBarHeight"] = tokens.TitleBarHeight;
         resources["TitleBarCaptionHeight"] = tokens.TitleBarHeight;
+        resources["TitleBarFontSize"] = tokens.TitleBarHeight < 34 ? 12d : 13d;
+        resources["ShowOnAirBadge"] = tokens.ShowOnAirBadge;
+        resources["SidebarStyle"] = tokens.SidebarStyle;
+        resources["ListItemStyle"] = tokens.ListItemStyle;
+        resources["SidebarBackgroundBrush"] = Brush(composition.SidebarBackground);
+        resources["SidebarForegroundBrush"] = Brush(composition.SidebarForeground);
+        resources["SidebarMutedBrush"] = Brush(composition.SidebarMuted);
+        resources["SidebarBorderBrush"] = Brush(composition.SidebarBorder);
+        resources["SidebarHoverBrush"] = Brush(composition.SidebarHover);
+        resources["NavButtonBackgroundBrush"] = Brush(composition.NavButtonBackground);
+        resources["NavButtonForegroundBrush"] = Brush(composition.NavButtonForeground);
+        resources["PrimaryActionBackgroundBrush"] = Brush(composition.PrimaryActionBackground);
+        resources["PrimaryActionForegroundBrush"] = Brush(composition.PrimaryActionForeground);
+    }
+
+    private static SolidColorBrush Brush(string color)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+        brush.Freeze();
+        return brush;
     }
 }

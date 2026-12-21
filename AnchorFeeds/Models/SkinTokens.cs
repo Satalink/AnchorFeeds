@@ -21,10 +21,16 @@ public sealed class SkinTokens
     public string PlayerBarStyle { get; init; } = "classic";
     public string BackdropCapability { get; init; } = "none";
     public double TitleBarHeight { get; init; } = 36;
+    public double PlayerTitleFontSize { get; init; } = 24;
+    public bool ShowOnAirBadge { get; init; }
+    public string SidebarStyle { get; init; } = "standard";
+    public string ListItemStyle { get; init; } = "row";
 
     public static IReadOnlyList<string> SupportedElevations { get; } = ["none", "subtle", "layered"];
     public static IReadOnlyList<string> SupportedPlayerBarStyles { get; } = ["classic", "broadcast", "glass", "editorial"];
     public static IReadOnlyList<string> SupportedBackdropCapabilities { get; } = ["none", "acrylic", "mica"];
+    public static IReadOnlyList<string> SupportedSidebarStyles { get; } = ["standard", "contrast", "floating"];
+    public static IReadOnlyList<string> SupportedListItemStyles { get; } = ["row", "structured", "card", "editorial"];
 
     public void Validate(string context)
     {
@@ -40,6 +46,7 @@ public sealed class SkinTokens
         ValidateRange(ControlSpacing, 0, 32, context, "control_spacing");
         ValidateRange(BorderThickness, 0, 8, context, "border_thickness");
         ValidateRange(TitleBarHeight, 24, 64, context, "title_bar_height");
+        ValidateRange(PlayerTitleFontSize, 12, 48, context, "player_title_font_size");
 
         if (!SupportedElevations.Contains(CardElevation, StringComparer.OrdinalIgnoreCase))
         {
@@ -53,7 +60,17 @@ public sealed class SkinTokens
 
         if (!SupportedBackdropCapabilities.Contains(BackdropCapability, StringComparer.OrdinalIgnoreCase))
         {
-            throw new InvalidDataException($"{context} backdrop_capability must be 'none', 'acrylic', or 'mica'.");
+            throw new InvalidDataException($"{context} backdrop_mode must be 'none', 'acrylic', or 'mica'.");
+        }
+
+        if (!SupportedSidebarStyles.Contains(SidebarStyle, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException($"{context} sidebar_style must be 'standard', 'contrast', or 'floating'.");
+        }
+
+        if (!SupportedListItemStyles.Contains(ListItemStyle, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException($"{context} list_item_style must be 'row', 'structured', 'card', or 'editorial'.");
         }
     }
 
@@ -104,6 +121,10 @@ public sealed class SkinTokenOverrides
     public string? PlayerBarStyle { get; set; }
     public string? BackdropCapability { get; set; }
     public double? TitleBarHeight { get; set; }
+    public double? PlayerTitleFontSize { get; set; }
+    public bool? ShowOnAirBadge { get; set; }
+    public string? SidebarStyle { get; set; }
+    public string? ListItemStyle { get; set; }
 
     public SkinTokens MergeOnto(SkinTokens baseline) => new()
     {
@@ -121,7 +142,11 @@ public sealed class SkinTokenOverrides
         CardElevation = FirstNonEmpty(CardElevation, baseline.CardElevation),
         PlayerBarStyle = FirstNonEmpty(PlayerBarStyle, baseline.PlayerBarStyle),
         BackdropCapability = FirstNonEmpty(BackdropCapability, baseline.BackdropCapability),
-        TitleBarHeight = TitleBarHeight ?? baseline.TitleBarHeight
+        TitleBarHeight = TitleBarHeight ?? baseline.TitleBarHeight,
+        PlayerTitleFontSize = PlayerTitleFontSize ?? baseline.PlayerTitleFontSize,
+        ShowOnAirBadge = ShowOnAirBadge ?? baseline.ShowOnAirBadge,
+        SidebarStyle = FirstNonEmpty(SidebarStyle, baseline.SidebarStyle),
+        ListItemStyle = FirstNonEmpty(ListItemStyle, baseline.ListItemStyle)
     };
 
     private static string FirstNonEmpty(string? value, string fallback) =>

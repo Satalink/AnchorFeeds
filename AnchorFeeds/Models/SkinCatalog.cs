@@ -3,17 +3,16 @@ namespace AnchorFeeds.Models;
 public static class SkinCatalog
 {
     public const string Classic = "classic";
+    public const string BroadcastStudio = "broadcast-studio";
+    public const string ModernGlass = "modern-glass";
+    public const string EditorialDesk = "editorial-desk";
     public const string DefaultSkin = Classic;
 
-    // PR 2 will register BroadcastStudio, ModernGlass, and EditorialDesk here and drop in matching
-    // ResourceDictionaries under Themes/Skins.
-    public static SkinDefinition ClassicSkin { get; } = new()
-    {
-        Id = Classic,
-        DisplayName = "Classic",
-        ResourcePath = "/Themes/Skins/Classic.xaml",
-        IsBuiltIn = true,
-        Tokens = new SkinTokens
+    public static SkinDefinition ClassicSkin { get; } = CreateBuiltIn(
+        Classic,
+        "Classic",
+        "/Themes/Skins/Classic.xaml",
+        new SkinTokens
         {
             HeadlineFontFamily = "Segoe UI",
             HeadlineFontSize = 18,
@@ -29,12 +28,102 @@ public static class SkinCatalog
             CardElevation = "none",
             PlayerBarStyle = "classic",
             BackdropCapability = "none",
-            TitleBarHeight = 36
-        }
-    };
+            TitleBarHeight = 36,
+            PlayerTitleFontSize = 24,
+            ShowOnAirBadge = false,
+            SidebarStyle = "standard",
+            ListItemStyle = "row"
+        });
+
+    public static SkinDefinition BroadcastStudioSkin { get; } = CreateBuiltIn(
+        BroadcastStudio,
+        "Broadcast Studio",
+        "/Themes/Skins/BroadcastStudio.xaml",
+        new SkinTokens
+        {
+            HeadlineFontFamily = "Segoe UI",
+            HeadlineFontSize = 16,
+            BodyFontFamily = "Segoe UI",
+            BodyFontSize = 12,
+            CardCornerRadius = 4,
+            ButtonCornerRadius = 2,
+            InputCornerRadius = 2,
+            WindowCornerRadius = 0,
+            ContentSpacing = 10,
+            ControlSpacing = 6,
+            BorderThickness = 1,
+            CardElevation = "none",
+            PlayerBarStyle = "broadcast",
+            BackdropCapability = "none",
+            TitleBarHeight = 30,
+            PlayerTitleFontSize = 22,
+            ShowOnAirBadge = true,
+            SidebarStyle = "standard",
+            ListItemStyle = "structured"
+        });
+
+    public static SkinDefinition ModernGlassSkin { get; } = CreateBuiltIn(
+        ModernGlass,
+        "Modern Glass",
+        "/Themes/Skins/ModernGlass.xaml",
+        new SkinTokens
+        {
+            HeadlineFontFamily = "Segoe UI",
+            HeadlineFontSize = 20,
+            BodyFontFamily = "Segoe UI",
+            BodyFontSize = 13,
+            CardCornerRadius = 16,
+            ButtonCornerRadius = 16,
+            InputCornerRadius = 8,
+            WindowCornerRadius = 12,
+            ContentSpacing = 18,
+            ControlSpacing = 10,
+            BorderThickness = 1,
+            CardElevation = "subtle",
+            PlayerBarStyle = "glass",
+            BackdropCapability = "mica",
+            TitleBarHeight = 40,
+            PlayerTitleFontSize = 26,
+            ShowOnAirBadge = false,
+            SidebarStyle = "floating",
+            ListItemStyle = "card"
+        });
+
+    public static SkinDefinition EditorialDeskSkin { get; } = CreateBuiltIn(
+        EditorialDesk,
+        "Editorial Desk",
+        "/Themes/Skins/EditorialDesk.xaml",
+        new SkinTokens
+        {
+            HeadlineFontFamily = "Georgia, Cambria, Times New Roman",
+            HeadlineFontSize = 22,
+            BodyFontFamily = "Segoe UI",
+            BodyFontSize = 12,
+            CardCornerRadius = 2,
+            ButtonCornerRadius = 2,
+            InputCornerRadius = 0,
+            WindowCornerRadius = 0,
+            ContentSpacing = 22,
+            ControlSpacing = 8,
+            BorderThickness = 1,
+            CardElevation = "none",
+            PlayerBarStyle = "editorial",
+            BackdropCapability = "none",
+            TitleBarHeight = 36,
+            PlayerTitleFontSize = 28,
+            ShowOnAirBadge = false,
+            SidebarStyle = "contrast",
+            ListItemStyle = "editorial"
+        });
+
+    public static IReadOnlyList<SkinDefinition> BuiltInSkins { get; } =
+        [ClassicSkin, BroadcastStudioSkin, ModernGlassSkin, EditorialDeskSkin];
+
+    public static IReadOnlyList<string> BuiltInIds { get; } =
+        [Classic, BroadcastStudio, ModernGlass, EditorialDesk];
 
     private static readonly object Gate = new();
-    private static List<SkinDefinition> _registered = [ClassicSkin];
+    private static List<SkinDefinition> _registered = [.. BuiltInSkins];
 
     public static IReadOnlyList<SkinDefinition> Registered
     {
@@ -47,12 +136,16 @@ public static class SkinCatalog
         }
     }
 
+    public static bool IsBuiltInId(string? skin) =>
+        !string.IsNullOrWhiteSpace(skin) &&
+        BuiltInIds.Contains(skin.Trim(), StringComparer.OrdinalIgnoreCase);
+
     public static void ReplaceUserSkins(IEnumerable<SkinDefinition> userSkins)
     {
-        var merged = new List<SkinDefinition> { ClassicSkin };
+        var merged = BuiltInSkins.ToList();
         foreach (var skin in userSkins)
         {
-            if (skin.IsBuiltIn || skin.Id.Equals(Classic, StringComparison.OrdinalIgnoreCase))
+            if (skin.IsBuiltIn || IsBuiltInId(skin.Id))
             {
                 continue;
             }
@@ -97,5 +190,18 @@ public static class SkinCatalog
         {
             return ClassicSkin;
         }
+    }
+
+    private static SkinDefinition CreateBuiltIn(string id, string displayName, string resourcePath, SkinTokens tokens)
+    {
+        tokens.Validate(id);
+        return new SkinDefinition
+        {
+            Id = id,
+            DisplayName = displayName,
+            ResourcePath = resourcePath,
+            IsBuiltIn = true,
+            Tokens = tokens
+        };
     }
 }

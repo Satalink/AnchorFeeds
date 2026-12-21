@@ -243,10 +243,22 @@
                             <ComboBox x:Name="InterfaceSkinComboBox"
                                       DisplayMemberPath="DisplayName"
                                       SelectedValuePath="Id"
-                                      SelectionChanged="AppearanceComboBox_SelectionChanged" />
+                                      SelectionChanged="AppearanceComboBox_SelectionChanged">
+                                <ComboBox.GroupStyle>
+                                    <GroupStyle>
+                                        <GroupStyle.HeaderTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                           Margin="6,6,6,2"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </DataTemplate>
+                                        </GroupStyle.HeaderTemplate>
+                                    </GroupStyle>
+                                </ComboBox.GroupStyle>
+                            </ComboBox>
                         </DockPanel>
                         <TextBlock x:Name="SkinHelpText"
-                                   Text="Skin chooses layout, typography, chrome, and shape. Classic is built in. Additional skins can be added to the skins folder; see skins/README.md."
+                                   Text="Skin chooses layout, typography, chrome, and shape. Included skins are Classic, Broadcast Studio, Modern Glass, and Editorial Desk. User skins can be added to the skins folder; see skins/README.md."
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,16" />
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Background task throttling" FontWeight="SemiBold" />
