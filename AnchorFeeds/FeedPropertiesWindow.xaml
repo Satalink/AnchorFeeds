@@ -1,6 +1,7 @@
 <Window x:Class="AnchorFeeds.FeedPropertiesWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:AnchorFeeds.Controls"
         Title="Feed Properties" Height="460" Width="560" MinHeight="360" MinWidth="460"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource WindowBackgroundBrush}"
@@ -37,6 +38,10 @@
             </Border>
         </DataTemplate>
     </Window.Resources>
+    <Border BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1"
+            Background="{DynamicResource WindowBackgroundBrush}">
+    <DockPanel>
+        <controls:WindowChrome DockPanel.Dock="Top" />
     <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right"
                     Margin="0,14,0,0">
@@ -71,4 +76,6 @@
             </StackPanel>
         </ScrollViewer>
     </DockPanel>
+    </DockPanel>
+    </Border>
 </Window>

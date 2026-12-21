@@ -14,7 +14,7 @@ AnchorFeeds is a Windows desktop app that turns RSS and Atom feeds into a person
 - **Watch the ticker.** Show scrolling unread headlines at the top or bottom of your desktop while the app is minimized or in the tray.
 - **Take it with you.** Export the visible articles as one commute MP3.
 - **Control it from the keyboard or headset.** Configurable hot keys and Windows media buttons (Play/Pause, Previous, Next).
-- **Make it yours.** Light, Dark, Charcoal and System Desktop themes, custom fonts, 14 interface languages, and share buttons for X, Facebook and email.
+- **Make it yours.** Light, Dark, Charcoal and System Desktop themes, Classic and user-created skins, custom fonts, 14 interface languages, and share buttons for X, Facebook and email.
 
 ## Requirements
 
@@ -157,14 +157,15 @@ Open **Settings** with the cog. Changes are saved to the selected settings desti
 - **Check for application updates:** on by default. At startup (when the window is visible) AnchorFeeds checks the latest GitHub release; if it is newer than the running version, it offers to download and install `AnchorFeeds-Setup.msi`, then closes, updates and restarts. Stored as `check_for_updates`.
 - **Feed update polling interval:** defaults to **Manual only**; feeds set to **Use global interval** inherit it.
 - **Launch at startup:** starts AnchorFeeds at Windows sign-in (synchronized with the current user's Run registry key).
-- **Minimize to tray / Close to tray:** hide the window when minimized or closed. With launch at startup and minimize to tray both on, the app starts hidden. Right-clicking the title-bar Close button always exits. The tray icon offers Open and Exit.
+- **Minimize to tray / Close to tray:** hide the window when minimized or closed. With launch at startup and minimize to tray both on, the app starts hidden. Right-clicking the custom title-bar Close button always exits. The tray icon offers Open and Exit.
 - **Media output directory:** click the path field or **Browse...**.
 - **AI chat:** enable the AI button and set its prompt instruction.
 - **Portable Mode:** see [Where settings and data live](#where-settings-and-data-live).
 
 ### Interface
 
-- **Theme:** **Light**, **Dark**, **Charcoal**, or **System Desktop Theme** (follows the Windows light/dark preference and system colors, and refreshes when they change). Saved as `appearance_theme`.
+- **Theme:** **Light**, **Dark**, **Charcoal**, or **System Desktop Theme** (follows the Windows light/dark preference and system colors, and refreshes when they change). Theme chooses colors only. Saved as `appearance_theme`. A future Custom palette can be stored as `custom_theme`.
+- **Skin:** **Classic** is built in. Skin chooses layout, typography, chrome, and shape, and can be combined with any theme. User-created skins are loaded from the `skins` folder; see [`skins/README.md`](skins/README.md). Click **Refresh** in Settings after adding a skin. Saved as `appearance_skin`. Missing or invalid user skins fall back to Classic.
 - **Background task throttling:** choose unthrottled (default), throttle while the main window or ticker is visible, or always throttle. Throttling limits concurrent article audio generation to one and lowers the priority of feed parsing, Windows speech, and encoding; feed downloads can still overlap. Already-running audio generation finishes when throttling is enabled. Saved as `background_task_throttling`.
 - **Fonts:** family and size for the Title List and Article Text, applied immediately.
 - **Hot keys:** see [Hot keys](#hot-keys).
@@ -219,6 +220,8 @@ Configure when the desktop ticker appears, headline click actions, appearance, a
 | --- | --- |
 | Settings (Portable Mode, default) | `settings.yaml` beside the executable; relative paths resolve from there |
 | Settings (Portable Mode off) | YAML text in `HKEY_CURRENT_USER\Software\Satalink\AnchorFeeds` |
+| User skins (Portable Mode) | `skins` beside the executable |
+| User skins (Portable Mode off) | `%LOCALAPPDATA%\anchorfeeds\skins` |
 | Played/starred library state | `%LOCALAPPDATA%\anchorfeeds\library-state.json` |
 | Feed update cursors | `%LOCALAPPDATA%\anchorfeeds\feed-update-state.json` |
 | Category preferences | `%LOCALAPPDATA%\anchorfeeds\feed-category-preferences.json` |

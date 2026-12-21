@@ -1,47 +1,18 @@
 using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Media;
+using AnchorFeeds.Models;
 using Color = System.Windows.Media.Color;
 
 namespace AnchorFeeds.Services;
 
 public static class ThemeService
 {
-    private const string SystemDesktopTheme = "system_desktop";
     private static bool _systemThemeSelected;
+    private static ThemeTokens? _customTheme;
+    private static string _currentTheme = ThemeCatalog.Light;
 
-    private sealed record ThemePalette(
-        string WindowBackground,
-        string SurfaceBackground,
-        string ElevatedBackground,
-        string TextPrimary,
-        string TextSecondary,
-        string Border,
-        string Accent,
-        string AccentText,
-        string ImageBackground,
-        string ArticleTextBackground,
-        string ArticleTextForeground,
-        string SelectedBackground,
-        string MenuHoverBackground,
-        string MenuHoverText);
-
-    private static readonly IReadOnlyDictionary<string, ThemePalette> Palettes =
-        new Dictionary<string, ThemePalette>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["light"] = new(
-                "#FFF4F6F8", "#FFFFFFFF", "#FFF8F9FA", "#FF20252B", "#FF606B78",
-                "#FFE2E5E9", "#FF2563A6", "#FFFFFFFF", "#FFF3F5F7", "#FFF8F9FA",
-                "#FF38424D", "#FFD5E5F5", "#FF2563A6", "#FFFFFFFF"),
-            ["dark"] = new(
-                "#FF17191D", "#FF22252A", "#FF2A2E34", "#FFF1F3F5", "#FFB0B8C2",
-                "#FF414750", "#FF4C8DCE", "#FFFFFFFF", "#FF2A2E34", "#FF25292F",
-                "#FFE2E6EB", "#FF31485E", "#FF5B96D1", "#FFFFFFFF"),
-            ["charcoal"] = new(
-                "#FF202124", "#FF292B2F", "#FF33363B", "#FFE8EAED", "#FFB8BCC2",
-                "#FF4A4D52", "#FF8AB4F8", "#FF202124", "#FF33363B", "#FF2E3035",
-                "#FFE1E3E6", "#FF3B4655", "#FF8AB4F8", "#FF202124")
-        };
+    public static string CurrentTheme => _currentTheme;
 
     static ThemeService()
     {
@@ -49,40 +20,68 @@ public static class ThemeService
         {
             if (_systemThemeSelected && Application.Current is { } application)
             {
-                application.Dispatcher.InvokeAsync(() => Apply(SystemDesktopTheme));
+                application.Dispatcher.InvokeAsync(() => Apply(ThemeCatalog.SystemDesktop, _customTheme));
             }
         };
     }
 
-    public static void Apply(string theme)
+    public static void Apply(string theme, ThemeTokens? customTheme = null)
     {
-        _systemThemeSelected = theme.Equals(SystemDesktopTheme, StringComparison.OrdinalIgnoreCase);
+        _customTheme = customTheme?.Clone();
+        _currentTheme = string.IsNullOrWhiteSpace(theme) ? ThemeCatalog.Light : theme.Trim();
+        _systemThemeSelected = _currentTheme.Equals(ThemeCatalog.SystemDesktop, StringComparison.OrdinalIgnoreCase);
+
+        ThemeTokens palette;
         if (_systemThemeSelected)
         {
-            ApplyPalette(GetSystemDesktopPalette());
-            return;
+            palette = ThemeCatalog.Resolve(ThemeCatalog.SystemDesktop, _customTheme, GetSystemDesktopPalette());
         }
-
-        if (!Palettes.TryGetValue(theme, out var palette))
+        else
         {
-            throw new InvalidDataException($"Unsupported appearance theme: {theme}");
+            palette = ThemeCatalog.Resolve(_currentTheme, _customTheme);
         }
 
         ApplyPalette(palette);
     }
 
-    private static void ApplyPalette(ThemePalette palette)
+    public static ThemeTokens ResolvePalette(string theme, ThemeTokens? customTheme = null)
     {
+        if (theme.Equals(ThemeCatalog.SystemDesktop, StringComparison.OrdinalIgnoreCase))
+        {
+            return ThemeCatalog.Resolve(theme, customTheme, GetSystemDesktopPalette());
+        }
+
+        return ThemeCatalog.Resolve(theme, customTheme);
+    }
+
+    private static void ApplyPalette(ThemeTokens palette)
+    {
+        palette.Validate(_currentTheme);
         var resources = Application.Current.Resources;
         resources["WindowBackgroundBrush"] = Brush(palette.WindowBackground);
+        resources["TitleBarBackgroundBrush"] = Brush(palette.TitleBarBackground);
+        resources["TitleBarForegroundBrush"] = Brush(palette.TitleBarForeground);
+        resources["TitleBarInactiveForegroundBrush"] = Brush(palette.TitleBarInactiveForeground);
+        resources["SidebarBackgroundBrush"] = Brush(palette.SidebarBackground);
         resources["SurfaceBackgroundBrush"] = Brush(palette.SurfaceBackground);
         resources["ReadArticleBackgroundBrush"] = DarkenBrush(palette.SurfaceBackground, 0.71);
         resources["ElevatedBackgroundBrush"] = Brush(palette.ElevatedBackground);
         resources["TextPrimaryBrush"] = Brush(palette.TextPrimary);
         resources["TextSecondaryBrush"] = Brush(palette.TextSecondary);
+        resources["TextMutedBrush"] = Brush(palette.TextMuted);
         resources["BorderBrush"] = Brush(palette.Border);
+        resources["WindowBorderBrush"] = Brush(palette.WindowBorder);
+        resources["WindowBorderActiveBrush"] = Brush(palette.WindowBorderActive);
         resources["AccentBrush"] = Brush(palette.Accent);
+        resources["AccentHoverBrush"] = Brush(palette.AccentHover);
+        resources["AccentPressedBrush"] = Brush(palette.AccentPressed);
         resources["AccentTextBrush"] = Brush(palette.AccentText);
+        resources["HighlightBrush"] = Brush(palette.Highlight);
+        resources["LiveIndicatorBrush"] = Brush(palette.LiveIndicator);
+        resources["DangerBrush"] = Brush(palette.Danger);
+        resources["CloseButtonHoverBrush"] = Brush(palette.CloseButtonHover);
+        resources["CloseButtonHoverForegroundBrush"] = Brush(palette.CloseButtonHoverForeground);
+        resources["CaptionButtonHoverBrush"] = Brush(palette.CaptionButtonHover);
         resources["ImageBackgroundBrush"] = Brush(palette.ImageBackground);
         resources["ArticleTextBackgroundBrush"] = Brush(palette.ArticleTextBackground);
         resources["ArticleTextForegroundBrush"] = Brush(palette.ArticleTextForeground);
@@ -93,11 +92,11 @@ public static class ThemeService
         resources[SystemColors.HighlightTextBrushKey] = Brush(palette.MenuHoverText);
     }
 
-    private static ThemePalette GetSystemDesktopPalette()
+    private static ThemeTokens GetSystemDesktopPalette()
     {
         if (SystemParameters.HighContrast)
         {
-            return new ThemePalette(
+            return ThemeCatalog.Create(
                 ColorString(SystemColors.WindowColor),
                 ColorString(SystemColors.WindowColor),
                 ColorString(SystemColors.ControlColor),
@@ -111,7 +110,10 @@ public static class ThemeService
                 ColorString(SystemColors.WindowTextColor),
                 ColorString(SystemColors.HighlightColor),
                 ColorString(SystemColors.HighlightColor),
-                ColorString(SystemColors.HighlightTextColor));
+                ColorString(SystemColors.HighlightTextColor),
+                "#22000000",
+                ColorString(SystemColors.WindowFrameColor),
+                ColorString(SystemColors.HighlightColor));
         }
 
         var appsUseLightTheme = Registry.GetValue(
@@ -122,7 +124,7 @@ public static class ThemeService
         var accentText = ColorString(SystemColors.HighlightTextColor);
 
         return appsUseLightTheme
-            ? new ThemePalette(
+            ? ThemeCatalog.Create(
                 "#FFF3F3F3",
                 ColorString(SystemColors.WindowColor),
                 ColorString(SystemColors.ControlColor),
@@ -136,8 +138,11 @@ public static class ThemeService
                 ColorString(SystemColors.WindowTextColor),
                 accent,
                 accent,
-                accentText)
-            : new ThemePalette(
+                accentText,
+                "#14000000",
+                ColorString(SystemColors.WindowFrameColor),
+                "#FFD13438")
+            : ThemeCatalog.Create(
                 "#FF202020",
                 "#FF202020",
                 "#FF2D2D2D",
@@ -151,7 +156,10 @@ public static class ThemeService
                 "#FFF1F1F1",
                 accent,
                 accent,
-                accentText);
+                accentText,
+                "#22FFFFFF",
+                "#FF454545",
+                "#FFFF6B6B");
     }
 
     private static string ColorString(Color color) => color.ToString();

@@ -136,6 +136,12 @@ public sealed class AppSettings
     [YamlMember(Alias = "appearance_theme")]
     public string AppearanceTheme { get; set; } = "light";
 
+    [YamlMember(Alias = "appearance_skin")]
+    public string AppearanceSkin { get; set; } = SkinCatalog.DefaultSkin;
+
+    [YamlMember(Alias = "custom_theme")]
+    public ThemeTokens? CustomTheme { get; set; }
+
     public const string ThrottleNever = "unthrottled";
     public const string ThrottleWhenVisible = "when_visible";
     public const string ThrottleAlways = "always";
@@ -216,9 +222,31 @@ public sealed class AppSettings
             throw new InvalidDataException("application_language must be 'system' or a supported language code.");
         }
 
-        if (AppearanceTheme is not ("light" or "dark" or "charcoal" or "system_desktop"))
+        if (string.IsNullOrWhiteSpace(AppearanceTheme) || !ThemeCatalog.IsSupported(AppearanceTheme))
         {
-            throw new InvalidDataException("appearance_theme must be 'light', 'dark', 'charcoal', or 'system_desktop'.");
+            throw new InvalidDataException("appearance_theme must be 'light', 'dark', 'charcoal', 'system_desktop', or 'custom'.");
+        }
+
+        AppearanceTheme = AppearanceTheme.Trim().ToLowerInvariant();
+        if (AppearanceTheme == ThemeCatalog.Custom)
+        {
+            if (CustomTheme is null)
+            {
+                throw new InvalidDataException("appearance_theme 'custom' requires a custom_theme color palette.");
+            }
+
+            ThemeCatalog.Resolve(ThemeCatalog.Custom, CustomTheme);
+        }
+        else if (CustomTheme is not null &&
+                 CustomTheme.ToDictionary().Values.Any(value => !string.IsNullOrWhiteSpace(value)))
+        {
+            ThemeCatalog.LightPalette.MergeOverlay(CustomTheme).Validate("custom_theme");
+        }
+
+        AppearanceSkin = SkinCatalog.Normalize(AppearanceSkin);
+        if (!System.Text.RegularExpressions.Regex.IsMatch(AppearanceSkin, "^[a-z0-9][a-z0-9._-]{0,63}$"))
+        {
+            AppearanceSkin = SkinCatalog.DefaultSkin;
         }
 
         if (BackgroundTaskThrottling is not (ThrottleNever or ThrottleWhenVisible or ThrottleAlways))

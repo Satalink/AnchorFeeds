@@ -58,6 +58,7 @@ public partial class App : Application
 
             var settingsPath = Path.Combine(AppContext.BaseDirectory, "settings.yaml");
             var settings = new SettingsService(settingsPath).Load();
+            AppearanceService.Apply(settings);
             DiagnosticLog.Configure(settings.DebugLoggingEnabled);
             DiagnosticLog.Write("Startup", $"Application startup started. Base directory: {AppContext.BaseDirectory}");
             LocalizationService.Configure(settings.ApplicationLanguage);

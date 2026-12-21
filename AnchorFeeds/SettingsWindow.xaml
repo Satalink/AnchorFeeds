@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:models="clr-namespace:AnchorFeeds.Models"
         xmlns:local="clr-namespace:AnchorFeeds"
+        xmlns:controls="clr-namespace:AnchorFeeds.Controls"
     Title="AnchorFeeds Settings" Height="860" Width="900" MinHeight="650" MinWidth="720"
     WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip" Loaded="Window_Loaded"
     Background="{DynamicResource WindowBackgroundBrush}"
@@ -111,6 +112,10 @@
             <EventSetter Event="Click" Handler="SettingHelpButton_Click" />
         </Style>
     </Window.Resources>
+    <Border BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1"
+            Background="{DynamicResource WindowBackgroundBrush}">
+    <DockPanel>
+        <controls:WindowChrome DockPanel.Dock="Top" />
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Cancel" IsCancel="True" Padding="18,7" Margin="0,0,8,0" />
@@ -221,13 +226,27 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <TextBlock Text="Theme" FontWeight="SemiBold" />
-                        <ComboBox x:Name="InterfaceThemeComboBox" Margin="0,4,0,8">
+                        <ComboBox x:Name="InterfaceThemeComboBox" Margin="0,4,0,8"
+                                  SelectionChanged="AppearanceComboBox_SelectionChanged">
                             <ComboBoxItem Content="Light" Tag="light" />
                             <ComboBoxItem Content="Dark" Tag="dark" />
                             <ComboBoxItem Content="Charcoal" Tag="charcoal" />
                             <ComboBoxItem Content="System Desktop Theme" Tag="system_desktop" />
                         </ComboBox>
-                        <TextBlock Text="System Desktop Theme follows the Windows light/dark app setting and uses Windows system colors for text, controls, and selection. The theme is applied when you save settings."
+                        <TextBlock Text="Theme chooses the color palette. System Desktop Theme follows the Windows light/dark app setting and uses Windows system colors. Theme and skin apply immediately."
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <TextBlock Text="Skin" FontWeight="SemiBold" />
+                        <DockPanel Margin="0,4,0,8">
+                            <Button x:Name="RefreshSkinsButton" Content="Refresh" DockPanel.Dock="Right"
+                                    Padding="10,4" Margin="8,0,0,0" Click="RefreshSkinsButton_Click"
+                                    ToolTip="Rescan the skins folders for user-created skins" />
+                            <ComboBox x:Name="InterfaceSkinComboBox"
+                                      DisplayMemberPath="DisplayName"
+                                      SelectedValuePath="Id"
+                                      SelectionChanged="AppearanceComboBox_SelectionChanged" />
+                        </DockPanel>
+                        <TextBlock x:Name="SkinHelpText"
+                                   Text="Skin chooses layout, typography, chrome, and shape. Classic is built in. Additional skins can be added to the skins folder; see skins/README.md."
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,16" />
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Background task throttling" FontWeight="SemiBold" />
@@ -914,4 +933,6 @@
                 </TabItem>
         </TabControl>
     </DockPanel>
+    </DockPanel>
+    </Border>
 </Window>
