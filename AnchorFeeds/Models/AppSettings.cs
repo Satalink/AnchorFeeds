@@ -101,6 +101,9 @@ public sealed class AppSettings
     [YamlMember(Alias = "audio_muted")]
     public bool AudioMuted { get; set; }
 
+    [YamlMember(Alias = "show_audio_histogram")]
+    public bool ShowAudioHistogram { get; set; } = true;
+
     [YamlMember(Alias = "close_to_tray")]
     public bool CloseToTray { get; set; }
 

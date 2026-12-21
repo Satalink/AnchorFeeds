@@ -31,6 +31,8 @@ public partial class SettingsWindow : Window
     private readonly ThemePicker _themePicker;
     private bool _appearancePreviewReady;
     private bool _appearanceSaved;
+    private bool _histogramPreviewReady;
+    private readonly bool _originalShowAudioHistogram;
     private bool _updatingAppearancePickers;
 
     public Func<string>? RebuildLibrary { get; init; }
@@ -83,6 +85,7 @@ public partial class SettingsWindow : Window
         _originalTheme = settings.AppearanceTheme;
         _originalSkin = settings.AppearanceSkin;
         _originalCustomTheme = settings.CustomTheme?.Clone();
+        _originalShowAudioHistogram = settings.ShowAudioHistogram;
         UserSkinService.RefreshCatalog(settings.PortableMode);
         _themePicker = new ThemePicker(
             settings.AppearanceTheme,
@@ -204,6 +207,8 @@ public partial class SettingsWindow : Window
         CheckForUpdatesCheckBox.IsChecked = settings.CheckForUpdates;
         DebugLoggingCheckBox.IsChecked = settings.DebugLoggingEnabled;
         ShowArticleTextCheckBox.IsChecked = settings.ShowArticleText;
+        ShowAudioHistogramCheckBox.IsChecked = settings.ShowAudioHistogram;
+        _histogramPreviewReady = true;
         ShowUnplayedOnlyCheckBox.IsChecked = settings.ShowUnplayedOnly;
         MarkAsPlayedComboBox.SelectedItem = MarkAsPlayedComboBox.Items
             .Cast<ComboBoxItem>()
@@ -212,6 +217,8 @@ public partial class SettingsWindow : Window
     }
 
     public AppSettings? UpdatedSettings { get; private set; }
+
+    public event Action<bool>? ShowAudioHistogramPreviewChanged;
 
     public void SelectFeedsTab() => FeedsTab.IsSelected = true;
 
@@ -222,6 +229,16 @@ public partial class SettingsWindow : Window
 
     private void TickerHideAfterDisplaysCheckBox_Changed(object sender, RoutedEventArgs e) =>
         UpdateTickerHideAfterDisplayCountEnabled();
+
+    private void ShowAudioHistogramCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_histogramPreviewReady)
+        {
+            return;
+        }
+
+        ShowAudioHistogramPreviewChanged?.Invoke(ShowAudioHistogramCheckBox.IsChecked.GetValueOrDefault());
+    }
 
     private void UpdateTickerHideAfterDisplayCountEnabled() =>
         TickerHideAfterDisplayCountComboBox.IsEnabled = TickerHideAfterDisplaysCheckBox.IsChecked.GetValueOrDefault();
@@ -560,6 +577,7 @@ public partial class SettingsWindow : Window
         if (!_appearanceSaved)
         {
             AppearanceService.Apply(_originalTheme, _originalSkin, _originalCustomTheme);
+            ShowAudioHistogramPreviewChanged?.Invoke(_originalShowAudioHistogram);
         }
 
         base.OnClosed(e);
@@ -797,6 +815,8 @@ public partial class SettingsWindow : Window
                 AiChatEnabled = AiChatEnabledCheckBox.IsChecked.GetValueOrDefault(),
                 MinimizeToTray = MinimizeToTrayCheckBox.IsChecked.GetValueOrDefault(),
                 CloseToTray = CloseToTrayCheckBox.IsChecked.GetValueOrDefault(),
+                AudioMuted = _settings.AudioMuted,
+                ShowAudioHistogram = ShowAudioHistogramCheckBox.IsChecked.GetValueOrDefault(),
                 LaunchAtStartup = LaunchAtStartupCheckBox.IsChecked.GetValueOrDefault(),
                 CheckForUpdates = CheckForUpdatesCheckBox.IsChecked.GetValueOrDefault(),
                 DebugLoggingEnabled = DebugLoggingCheckBox.IsChecked.GetValueOrDefault(),

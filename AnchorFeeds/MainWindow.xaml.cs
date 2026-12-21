@@ -81,6 +81,7 @@ public partial class MainWindow : Window
             _isPlayingState = value;
             SkinState.Current.SetAudioPlaying(value);
             UpdatePlayPauseButton();
+            SyncAudioHistogram();
         }
     }
 
@@ -358,11 +359,13 @@ public partial class MainWindow : Window
         IsVisibleChanged += (_, _) =>
         {
             UpdateAudioGenerationThrottle();
+            SyncAudioHistogram();
             if (IsVisible && WindowState != WindowState.Minimized)
             {
                 EnsureTickerFilterCurrent();
             }
         };
+        StateChanged += (_, _) => SyncAudioHistogram();
         ArticleList.AddHandler(ScrollBar.ScrollEvent, new ScrollEventHandler(ArticleList_ScrollBarScroll), true);
         _articleListReadTimer.Tick += (_, _) => ApplyScrolledArticleReadState();
         DiagnosticLog.Write("Startup", "Main window initialization started.");
@@ -434,6 +437,7 @@ public partial class MainWindow : Window
         HookLibraryCounts();
         BuildNavigationTree();
         ShowArticleTextToggle.IsChecked = _settings.ShowArticleText;
+        ApplyAudioHistogramSetting(_settings.ShowAudioHistogram);
         SetUnplayedFilterState(_settings.ShowUnplayedOnly);
         SetStarredOnlyFilterState(_settings.ShowStarredOnly);
         SetFavoriteCategoriesOnlyFilterState(_settings.ShowFavoriteCategoriesOnly);
@@ -1072,12 +1076,14 @@ public partial class MainWindow : Window
             PruneLibrary = PruneLibrary
         };
         dialog.IsVisibleChanged += (_, _) => UpdateAudioGenerationThrottle();
+        dialog.ShowAudioHistogramPreviewChanged += ApplyAudioHistogramSetting;
         if (selectFeeds)
         {
             dialog.SelectFeedsTab();
         }
         if (dialog.ShowDialog() != true || dialog.UpdatedSettings is not { } updatedSettings)
         {
+            ApplyAudioHistogramSetting(_settings.ShowAudioHistogram);
             return;
         }
 
@@ -1128,6 +1134,7 @@ public partial class MainWindow : Window
             HookLibraryCounts();
             BuildNavigationTree();
             ShowArticleTextToggle.IsChecked = _settings.ShowArticleText;
+            ApplyAudioHistogramSetting(_settings.ShowAudioHistogram);
             SetUnplayedFilterState(_settings.ShowUnplayedOnly);
             SetStarredOnlyFilterState(_settings.ShowStarredOnly);
             ApplyFavoriteCategoryFlags();
@@ -1200,6 +1207,7 @@ public partial class MainWindow : Window
         ApplyPlayerVolume();
         StartupSplashVideo.Volume = 0;
         UpdateAudioMuteButton();
+        SyncAudioHistogram();
         if (_settings.AudioMuted != isMuted)
         {
             _settings.AudioMuted = isMuted;
@@ -1280,6 +1288,35 @@ public partial class MainWindow : Window
     {
         var volume = AudioMuteService.IsMuted ? 0 : _playerVolume;
         AudioPlayer.Volume = volume;
+        SyncAudioHistogram();
+    }
+
+    private void ApplyAudioHistogramSetting(bool enabled)
+    {
+        AudioHistogram?.SetEnabled(enabled);
+        SyncAudioHistogram();
+    }
+
+    private void SyncAudioHistogram()
+    {
+        if (AudioHistogram is null)
+        {
+            return;
+        }
+
+        string? sourcePath = null;
+        if (AudioPlayer.Source is { } source)
+        {
+            sourcePath = source.IsFile ? source.LocalPath : source.OriginalString;
+        }
+
+        var visible = IsVisible && WindowState != WindowState.Minimized;
+        AudioHistogram.UpdatePlayback(
+            sourcePath,
+            AudioPlayer.Position,
+            _isPlaying && visible,
+            AudioMuteService.IsMuted,
+            _playerVolume);
     }
 
     private void UpdateAudioMuteButton()
@@ -4172,6 +4209,7 @@ public partial class MainWindow : Window
         var position = AudioPlayer.Position;
         PositionSlider.Value = position.TotalSeconds;
         PositionText.Text = FormatTime(position);
+        SyncAudioHistogram();
         if (_audioSegment == AudioSegment.Body &&
             ArticleTextPanel.Visibility == Visibility.Visible &&
             AudioPlayer.NaturalDuration.TimeSpan.TotalSeconds > 0)
@@ -4336,6 +4374,7 @@ public partial class MainWindow : Window
         _isPlaying = false;
         _playbackStarted = false;
         UpdateSystemMediaTransportControls();
+        SyncAudioHistogram();
     }
 
     private bool IsArticleAudioActive() =>
@@ -5343,6 +5382,7 @@ public partial class MainWindow : Window
         _feedUpdateTimer.Stop();
         _relativeTimeTimer.Stop();
         AudioMuteService.MuteChanged -= AudioMuteService_MuteChanged;
+        AudioHistogram?.Shutdown();
         StopCurrentAudio();
         if (_systemMediaTransportControls is { } controls)
         {

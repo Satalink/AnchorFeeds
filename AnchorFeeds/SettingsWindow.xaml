@@ -652,6 +652,17 @@
                         <Button Style="{StaticResource HelpButtonStyle}"
                                 ToolTip="Shows or hides the text used to create the selected article's narration in the player view." />
                     </StackPanel>
+                    <StackPanel Margin="0,0,0,12">
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox x:Name="ShowAudioHistogramCheckBox" Content="Show audio histogram under playbar"
+                                      Checked="ShowAudioHistogramCheckBox_Changed"
+                                      Unchecked="ShowAudioHistogramCheckBox_Changed" />
+                            <Button Style="{StaticResource HelpButtonStyle}"
+                                    ToolTip="Shows a live spectrum of the article audio currently playing. The bars rise with the narration and settle when playback is paused, stopped, or muted." />
+                        </StackPanel>
+                        <TextBlock Text="Shows a live spectrum of the playing article audio under the transport controls."
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="18,2,0,0" />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                         <CheckBox x:Name="ShowUnplayedOnlyCheckBox" Content="Enable Unplayed only when the app starts" />
                         <Button Style="{StaticResource HelpButtonStyle}"
