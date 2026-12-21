@@ -607,10 +607,10 @@
                     CornerRadius="{DynamicResource CardCornerRadius}"
                     Padding="{Binding PlayerPadding, Source={x:Static services:SkinState.Current}}"
                     Effect="{Binding CardEffect, Source={x:Static services:SkinState.Current}}">
-                <Grid>
+                <Grid x:Name="PlayerCardGrid" SizeChanged="PlayerCardGrid_SizeChanged">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
+                        <RowDefinition x:Name="ArticleReaderRow" Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0">
@@ -886,8 +886,26 @@
                                        Margin="0,2,0,0" />
                         </StackPanel>
                     </DockPanel>
-                    <controls:AudioHistogramView x:Name="AudioHistogram" Margin="0,6,0,0"
-                                                 AutomationProperties.Name="Audio histogram" />
+                    <StackPanel x:Name="AudioHistogramResizeHost" Margin="0,4,0,0">
+                        <Border x:Name="AudioHistogramResizeHandle" Height="8"
+                                Cursor="SizeNS" Background="Transparent"
+                                ToolTip="Drag to resize the audio histogram"
+                                AutomationProperties.Name="Resize audio histogram"
+                                MouseEnter="AudioHistogramResizeHandle_MouseEnter"
+                                MouseLeave="AudioHistogramResizeHandle_MouseLeave"
+                                MouseLeftButtonDown="AudioHistogramResizeHandle_MouseLeftButtonDown"
+                                MouseMove="AudioHistogramResizeHandle_MouseMove"
+                                MouseLeftButtonUp="AudioHistogramResizeHandle_MouseLeftButtonUp"
+                                LostMouseCapture="AudioHistogramResizeHandle_LostMouseCapture">
+                            <Border x:Name="AudioHistogramResizeGrip" Width="36" Height="2"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    CornerRadius="1" Opacity="0.75"
+                                    Background="{DynamicResource BorderBrush}" />
+                        </Border>
+                        <controls:AudioHistogramView x:Name="AudioHistogram" Margin="0,1,0,0"
+                                                     Height="52" MinHeight="24" MaxHeight="160"
+                                                     AutomationProperties.Name="Audio histogram" />
+                    </StackPanel>
                     </StackPanel>
                     </Border>
                     </ContentControl>

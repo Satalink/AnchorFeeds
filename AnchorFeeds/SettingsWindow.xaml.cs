@@ -817,6 +817,7 @@ public partial class SettingsWindow : Window
                 CloseToTray = CloseToTrayCheckBox.IsChecked.GetValueOrDefault(),
                 AudioMuted = _settings.AudioMuted,
                 ShowAudioHistogram = ShowAudioHistogramCheckBox.IsChecked.GetValueOrDefault(),
+                AudioHistogramHeight = _settings.AudioHistogramHeight,
                 LaunchAtStartup = LaunchAtStartupCheckBox.IsChecked.GetValueOrDefault(),
                 CheckForUpdates = CheckForUpdatesCheckBox.IsChecked.GetValueOrDefault(),
                 DebugLoggingEnabled = DebugLoggingCheckBox.IsChecked.GetValueOrDefault(),

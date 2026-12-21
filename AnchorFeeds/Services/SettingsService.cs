@@ -136,6 +136,12 @@ public sealed class SettingsService(string settingsPath)
         SaveSetting("article_image_height_ratio", value.ToString("0.####", CultureInfo.InvariantCulture));
     }
 
+    public void SaveAudioHistogramHeight(double value)
+    {
+        var height = AppSettings.ClampAudioHistogramHeight(value);
+        SaveSetting("audio_histogram_height", height.ToString("0.##", CultureInfo.InvariantCulture));
+    }
+
     public void SaveAll(AppSettings settings)
     {
         settings.Validate();
