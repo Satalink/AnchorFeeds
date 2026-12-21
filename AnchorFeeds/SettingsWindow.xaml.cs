@@ -133,7 +133,6 @@ public partial class SettingsWindow : Window
             .First(item => string.Equals((string)item.Tag, ticker.Position, StringComparison.Ordinal));
         TickerFontFamilyComboBox.Text = ticker.FontFamily;
         TickerFontSizeComboBox.Text = ticker.FontSize.ToString("0.##", CultureInfo.InvariantCulture);
-        TickerHeightComboBox.Text = ticker.Height.ToString("0.##", CultureInfo.InvariantCulture);
         TickerScrollSpeedComboBox.SelectedItem = TickerScrollSpeedComboBox.Items
             .Cast<ComboBoxItem>()
             .MinBy(item => Math.Abs(double.Parse((string)item.Tag, CultureInfo.InvariantCulture) - ticker.ScrollSpeed));
@@ -742,15 +741,6 @@ public partial class SettingsWindow : Window
                 throw new InvalidDataException("Ticker font size must be a number between 8 and 48.");
             }
 
-            if (!double.TryParse(
-                    TickerHeightComboBox.Text,
-                    NumberStyles.Float,
-                    CultureInfo.InvariantCulture,
-                    out var tickerHeight))
-            {
-                throw new InvalidDataException("Ticker height must be a number between 48 and 200.");
-            }
-
             if (!int.TryParse(
                     TickerHideAfterDisplayCountComboBox.Text.Trim(),
                     NumberStyles.None,
@@ -868,7 +858,7 @@ public partial class SettingsWindow : Window
                     Position = tickerPosition,
                     FontFamily = TickerFontFamilyComboBox.Text.Trim(),
                     FontSize = tickerFontSize,
-                    Height = tickerHeight,
+                    Height = _settings.Ticker.Height,
                     ScrollSpeed = double.Parse(tickerSpeedText, CultureInfo.InvariantCulture),
                     FavoritesNotification = tickerNotification,
                     FavoritesSoundPath = TickerSoundPathTextBox.Text.Trim()

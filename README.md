@@ -125,7 +125,7 @@ In **Settings > Ticker**, enable the ticker for a minimized window, when closed 
 - **Ticker controls:** pause/resume scrolling, close the ticker, cycle through five scroll speeds, or mute/unmute title narration. Left- or right-clicking close hides the ticker until the main window is restored, even if new articles arrive.
 - When a new headline arrives and there is room after the current rotation, scrolling pauses briefly while it slides in from the right.
 - **Headlines:** hover to pause scrolling, or drag horizontally to browse. Each headline has buttons to play its body audio, mark it read, or delete it. Left and right clicks can each be configured to open the article in the app or browser, play its body in the app or ticker, or mark it read.
-- **Options:** adjust the font, height, speed and position in Ticker settings. In Groups settings, choose which groups appear in the ticker and which can generate notifications. Windows notifications appear only when the ticker is inactive; sounds play while the ticker is active and audio is unmuted.
+- **Options:** adjust the font, speed and position in Ticker settings. In Groups settings, choose which groups appear in the ticker and which can generate notifications. Windows notifications appear only when the ticker is inactive; sounds play while the ticker is active and audio is unmuted.
 
 ### Hot keys
 
@@ -181,11 +181,11 @@ Open **Settings** with the cog. Changes are saved to the selected settings desti
 - Configure each RSS/Atom source independently: name, link, group/category, and update period. Each feed can inherit the global interval, use a fixed interval, or be **Manual only**. Manual **Update Feeds** checks every source.
 - Favorite and blocked categories are managed per feed from article context menus and the feed properties gear.
 - Blocked, favorite and starred words and phrases are edited here.
+- **Feed download timeout:** maximum seconds to wait for each RSS/Atom feed during an update, default 45. Increase it for a slow connection. It does not set a timeout for speech synthesis. Stored as `feed_request_timeout_seconds`.
 - Structured feed settings are stored in `feed_sources`.
 
 ### Audio
 
-- **Feed download timeout:** maximum seconds to wait for each RSS/Atom feed during an update, default 45. Increase it for a slow connection. It does not set a timeout for speech synthesis. Stored as `feed_request_timeout_seconds`.
 - **Voices:** grouped by language and country, with the system locale expanded first. Select several with their checkboxes and preview with **Sample** (it spins while generating and highlights while playing). New articles rotate through the selected voices; if edge-tts returns no audio, the other selected voices are tried before failing. With none configured, the app defaults to Guy and Jenny for en-US, or one female and one male voice for the system locale (falling back to the system language), a practical rather than popularity-based default.
 - **MP3 bitrate:** **Default** and 48 kbps use Edge TTS's native 24 kHz mono output without FFmpeg. 96, 128, 160, 192, 256 and 320 kbps re-encode new files with FFmpeg.
 - **Scan mode countdown** includes 1- and 2-second options; **Auto Play Next** (default `true`) and the mark-as-played rule.
