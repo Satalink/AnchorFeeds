@@ -158,6 +158,18 @@ public sealed class AppSettings
     [YamlMember(Alias = "custom_theme")]
     public ThemeTokens? CustomTheme { get; set; }
 
+    [YamlMember(Alias = "named_themes")]
+    public List<NamedTheme> NamedThemes { get; set; } = [];
+
+    [YamlMember(Alias = "selected_custom_theme")]
+    public string? SelectedCustomTheme { get; set; }
+
+    public ThemeTokens? GetActiveCustomTheme() =>
+        string.IsNullOrWhiteSpace(SelectedCustomTheme)
+            ? CustomTheme
+            : NamedThemes.FirstOrDefault(theme =>
+                theme.Name.Equals(SelectedCustomTheme, StringComparison.OrdinalIgnoreCase))?.Palette;
+
     public const string ThrottleNever = "unthrottled";
     public const string ThrottleWhenVisible = "when_visible";
     public const string ThrottleAlways = "always";
@@ -246,17 +258,57 @@ public sealed class AppSettings
         }
 
         AppearanceTheme = AppearanceTheme.Trim().ToLowerInvariant();
+        if (NamedThemes is null)
+        {
+            throw new InvalidDataException("named_themes must be a list.");
+        }
+
+        var themeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var namedTheme in NamedThemes)
+        {
+            if (namedTheme is null || string.IsNullOrWhiteSpace(namedTheme.Name) || namedTheme.Palette is null)
+            {
+                throw new InvalidDataException("Each named theme must have a name and a palette.");
+            }
+
+            namedTheme.Name = namedTheme.Name.Trim();
+            if (!themeNames.Add(namedTheme.Name))
+            {
+                throw new InvalidDataException($"Duplicate named theme: {namedTheme.Name}.");
+            }
+
+            ThemeCatalog.Resolve(ThemeCatalog.Custom, namedTheme.Palette);
+        }
+
+        if (!string.IsNullOrWhiteSpace(SelectedCustomTheme))
+        {
+            SelectedCustomTheme = SelectedCustomTheme.Trim();
+            var selected = NamedThemes.FirstOrDefault(theme =>
+                theme.Name.Equals(SelectedCustomTheme, StringComparison.OrdinalIgnoreCase));
+            if (AppearanceTheme != ThemeCatalog.Custom || selected is null)
+            {
+                throw new InvalidDataException("selected_custom_theme must name a saved theme selected as custom.");
+            }
+
+            SelectedCustomTheme = selected.Name;
+        }
+        else
+        {
+            SelectedCustomTheme = null;
+        }
+
         if (AppearanceTheme == ThemeCatalog.Custom)
         {
-            if (CustomTheme is null)
+            if (GetActiveCustomTheme() is not { } activeCustomTheme)
             {
                 throw new InvalidDataException("appearance_theme 'custom' requires a custom_theme color palette.");
             }
 
-            ThemeCatalog.Resolve(ThemeCatalog.Custom, CustomTheme);
+            ThemeCatalog.Resolve(ThemeCatalog.Custom, activeCustomTheme);
         }
-        else if (CustomTheme is not null &&
-                 CustomTheme.ToDictionary().Values.Any(value => !string.IsNullOrWhiteSpace(value)))
+
+        if (CustomTheme is not null &&
+            CustomTheme.ToDictionary().Values.Any(value => !string.IsNullOrWhiteSpace(value)))
         {
             ThemeCatalog.LightPalette.MergeOverlay(CustomTheme).Validate("custom_theme");
         }

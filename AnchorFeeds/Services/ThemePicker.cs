@@ -36,12 +36,14 @@ public sealed class ThemePicker
         }
     }
 
-    public bool IncludeCustom { get; }
+    public bool IncludeCustom { get; private set; }
     public string CurrentSkin { get; private set; }
     public string CurrentTheme { get; private set; }
     public string StandardTheme { get; private set; }
 
     public IReadOnlyList<ThemeChoice> GetChoices() => GetChoices(CurrentSkin, IncludeCustom);
+
+    public void EnableCustom() => IncludeCustom = true;
 
     public static IReadOnlyList<ThemeChoice> GetChoices(string skin, bool includeCustom)
     {

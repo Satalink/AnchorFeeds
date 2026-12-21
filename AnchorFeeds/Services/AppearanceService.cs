@@ -11,7 +11,7 @@ public static class AppearanceService
     public static void Apply(AppSettings settings)
     {
         UserSkinService.RefreshCatalog(settings.PortableMode);
-        Apply(settings.AppearanceTheme, settings.AppearanceSkin, settings.CustomTheme);
+        Apply(settings.AppearanceTheme, settings.AppearanceSkin, settings.GetActiveCustomTheme());
     }
 
     public static void Apply(string theme, string skin, ThemeTokens? customTheme = null)

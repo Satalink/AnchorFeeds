@@ -28,6 +28,8 @@ public partial class SettingsWindow : Window
     private readonly string _originalTheme;
     private readonly string _originalSkin;
     private readonly ThemeTokens? _originalCustomTheme;
+    private ThemeTokens? _pendingCustomTheme;
+    private readonly List<NamedTheme> _pendingNamedThemes;
     private readonly ThemePicker _themePicker;
     private bool _appearancePreviewReady;
     private bool _appearanceSaved;
@@ -84,13 +86,15 @@ public partial class SettingsWindow : Window
         _settings = settings;
         _originalTheme = settings.AppearanceTheme;
         _originalSkin = settings.AppearanceSkin;
-        _originalCustomTheme = settings.CustomTheme?.Clone();
+        _originalCustomTheme = settings.GetActiveCustomTheme()?.Clone();
+        _pendingCustomTheme = settings.CustomTheme?.Clone();
+        _pendingNamedThemes = settings.NamedThemes.Select(theme => theme.Clone()).ToList();
         _originalShowAudioHistogram = settings.ShowAudioHistogram;
         UserSkinService.RefreshCatalog(settings.PortableMode);
         _themePicker = new ThemePicker(
             settings.AppearanceTheme,
             settings.AppearanceSkin,
-            settings.AppearanceTheme.Equals(ThemeCatalog.Custom, StringComparison.OrdinalIgnoreCase));
+            settings.CustomTheme is not null);
         _feedCategoryPreferencesService = feedCategoryPreferencesService;
         foreach (var group in settings.FeedGroups)
         {
@@ -105,7 +109,9 @@ public partial class SettingsWindow : Window
         AiPromptInstructionTextBox.Text = settings.AiPromptInstruction;
         AiChatEnabledCheckBox.IsChecked = settings.AiChatEnabled;
         PopulateSkinComboBox(settings.AppearanceSkin);
-        PopulateThemeComboBox(_themePicker.CurrentTheme);
+        PopulateThemeComboBox(settings.SelectedCustomTheme is { } selectedName
+            ? NamedThemeId(selectedName)
+            : _themePicker.CurrentTheme);
         _appearancePreviewReady = true;
         BackgroundTaskThrottlingComboBox.SelectedItem = BackgroundTaskThrottlingComboBox.Items
             .Cast<ComboBoxItem>()
@@ -597,7 +603,7 @@ public partial class SettingsWindow : Window
         }
         else if (InterfaceThemeComboBox.SelectedValue is string selectedTheme)
         {
-            _themePicker.SelectTheme(selectedTheme);
+            _themePicker.SelectTheme(FindNamedTheme(selectedTheme) is null ? selectedTheme : ThemeCatalog.Custom);
         }
 
         PreviewAppearance();
@@ -605,6 +611,7 @@ public partial class SettingsWindow : Window
 
     private void RefreshSkinsButton_Click(object sender, RoutedEventArgs e)
     {
+        var selectedTheme = InterfaceThemeComboBox.SelectedValue as string;
         var selected = InterfaceSkinComboBox.SelectedValue as string ?? _settings.AppearanceSkin;
         UserSkinService.RefreshCatalog(_settings.PortableMode);
         PopulateSkinComboBox(selected);
@@ -615,7 +622,7 @@ public partial class SettingsWindow : Window
         }
         else
         {
-            PopulateThemeComboBox(_themePicker.CurrentTheme);
+            PopulateThemeComboBox(selectedTheme ?? _themePicker.CurrentTheme);
         }
 
         PreviewAppearance();
@@ -654,7 +661,13 @@ public partial class SettingsWindow : Window
         _updatingAppearancePickers = true;
         try
         {
-            var choices = _themePicker.GetChoices();
+            var choices = _themePicker.GetChoices().ToList();
+            if (_pendingCustomTheme is null)
+            {
+                choices.RemoveAll(choice => choice.Id == ThemeCatalog.Custom);
+            }
+            choices.AddRange(_pendingNamedThemes.Select(theme =>
+                new ThemeChoice(NamedThemeId(theme.Name), $"{theme.Name} (Custom)")));
             InterfaceThemeComboBox.ItemsSource = choices;
             var match = choices.FirstOrDefault(choice =>
                 choice.Id.Equals(selectedTheme, StringComparison.OrdinalIgnoreCase));
@@ -670,8 +683,54 @@ public partial class SettingsWindow : Window
     {
         var theme = InterfaceThemeComboBox.SelectedValue as string ?? _themePicker.CurrentTheme;
         var skin = InterfaceSkinComboBox.SelectedValue as string ?? _originalSkin;
-        AppearanceService.Apply(theme, skin, _settings.CustomTheme);
+        var namedTheme = FindNamedTheme(theme);
+        AppearanceService.Apply(namedTheme is null ? theme : ThemeCatalog.Custom, skin,
+            namedTheme?.Palette ?? _pendingCustomTheme);
     }
+
+    private void CustomizeThemeButton_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = FindNamedTheme(InterfaceThemeComboBox.SelectedValue as string);
+        var dialog = new ThemeColorEditorWindow(ThemeService.CurrentPalette.Clone(), _pendingNamedThemes, selected?.Name)
+        {
+            Owner = this
+        };
+        if (dialog.ShowDialog() != true || dialog.UpdatedPalette is null)
+        {
+            return;
+        }
+
+        _themePicker.SelectTheme(ThemeCatalog.Custom);
+        string themeId;
+        if (dialog.ThemeName is { } name)
+        {
+            var existing = _pendingNamedThemes.FirstOrDefault(theme =>
+                theme.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (existing is null)
+            {
+                existing = new NamedTheme { Name = name };
+                _pendingNamedThemes.Add(existing);
+            }
+
+            existing.Palette = dialog.UpdatedPalette;
+            themeId = NamedThemeId(existing.Name);
+        }
+        else
+        {
+            _pendingCustomTheme = dialog.UpdatedPalette;
+            _themePicker.EnableCustom();
+            themeId = ThemeCatalog.Custom;
+        }
+
+        PopulateThemeComboBox(themeId);
+        PreviewAppearance();
+    }
+
+    private static string NamedThemeId(string name) => "named:" + name;
+
+    private NamedTheme? FindNamedTheme(string? id) =>
+        _pendingNamedThemes.FirstOrDefault(theme =>
+            NamedThemeId(theme.Name).Equals(id, StringComparison.OrdinalIgnoreCase));
 
     internal sealed record SkinPickerItem(string Id, string DisplayName, string Group)
     {
@@ -768,6 +827,9 @@ public partial class SettingsWindow : Window
                 throw new InvalidDataException("Select at least one voice for Anchor(s).");
             }
 
+            var selectedThemeId = InterfaceThemeComboBox.SelectedValue as string
+                ?? throw new InvalidDataException("Select an interface theme.");
+            var selectedNamedTheme = FindNamedTheme(selectedThemeId);
             var updatedSettings = new AppSettings
             {
                 Feeds = _feedConfigurations.Select(feed => feed.Url.Trim()).ToList(),
@@ -820,11 +882,12 @@ public partial class SettingsWindow : Window
                 ApplicationLanguage = ApplicationLanguageComboBox.SelectedItem is ComboBoxItem { Tag: string language }
                     ? language
                     : throw new InvalidDataException("Select an application language."),
-                AppearanceTheme = InterfaceThemeComboBox.SelectedValue as string
-                    ?? throw new InvalidDataException("Select an interface theme."),
+                AppearanceTheme = selectedNamedTheme is null ? selectedThemeId : ThemeCatalog.Custom,
                 AppearanceSkin = InterfaceSkinComboBox.SelectedValue as string
                     ?? throw new InvalidDataException("Select an interface skin."),
-                CustomTheme = _settings.CustomTheme?.Clone(),
+                CustomTheme = _pendingCustomTheme?.Clone(),
+                NamedThemes = _pendingNamedThemes.Select(theme => theme.Clone()).ToList(),
+                SelectedCustomTheme = selectedNamedTheme?.Name,
                 BackgroundTaskThrottling = BackgroundTaskThrottlingComboBox.SelectedItem is ComboBoxItem { Tag: string throttling }
                     ? throttling
                     : throw new InvalidDataException("Select a background task throttling option."),
