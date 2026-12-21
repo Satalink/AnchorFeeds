@@ -108,7 +108,8 @@ public partial class ThemedMessageDialog : Window
     private void ApplyDialogSizeLimits()
     {
         var workArea = SystemParameters.WorkArea;
-        MaxWidth = Math.Min(640, Math.Max(420, workArea.Width * 0.48));
+        var preferredMaxWidth = _dialogButtons.Count > 3 ? 760 : 640;
+        MaxWidth = Math.Min(preferredMaxWidth, Math.Max(420, workArea.Width * 0.56));
         MaxHeight = Math.Max(280, workArea.Height * 0.72);
         var scroll = FindVisualParent<ScrollViewer>(MessageText);
         if (scroll is not null)

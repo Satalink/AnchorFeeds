@@ -65,10 +65,10 @@
                             Click="CopyButton_Click"
                             Visibility="Collapsed"
                             ToolTip="Copy this message" />
-                    <StackPanel x:Name="ButtonPanel"
-                                DockPanel.Dock="Right"
-                                Orientation="Horizontal"
-                                HorizontalAlignment="Right" />
+                    <WrapPanel x:Name="ButtonPanel"
+                               DockPanel.Dock="Right"
+                               Orientation="Horizontal"
+                               HorizontalAlignment="Right" />
                 </DockPanel>
             </Grid>
         </DockPanel>

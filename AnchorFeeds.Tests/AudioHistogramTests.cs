@@ -123,6 +123,48 @@ public sealed class AudioHistogramTests
     }
 
     [Fact]
+    public void HideState_HideForArticle_ReappearsForADifferentArticle()
+    {
+        var hideState = new AudioHistogramHideState();
+        hideState.HideForArticle(@"C:\audio\article-a\body.mp3");
+
+        Assert.False(hideState.IsVisible(true, @"C:\audio\article-a\body.mp3"));
+        Assert.True(hideState.IsVisible(true, @"C:\audio\article-b\body.mp3"));
+        Assert.True(hideState.HasTemporaryHide);
+    }
+
+    [Fact]
+    public void HideState_HideUntilRestart_StaysHiddenAcrossArticles()
+    {
+        var hideState = new AudioHistogramHideState();
+        hideState.HideUntilRestart();
+
+        Assert.False(hideState.IsVisible(true, @"C:\audio\article-a\body.mp3"));
+        Assert.False(hideState.IsVisible(true, @"C:\audio\article-b\body.mp3"));
+        Assert.True(hideState.HiddenUntilRestart);
+    }
+
+    [Fact]
+    public void HideState_ClearTemporary_RestoresVisibilityWhenSettingEnabled()
+    {
+        var hideState = new AudioHistogramHideState();
+        hideState.HideForArticle("article-a");
+        hideState.HideUntilRestart();
+        hideState.ClearTemporary();
+
+        Assert.False(hideState.HasTemporaryHide);
+        Assert.True(hideState.IsVisible(true, "article-a"));
+        Assert.False(hideState.IsVisible(false, "article-a"));
+    }
+
+    [Fact]
+    public void HideState_DisabledSetting_HidesRegardlessOfTemporaryState()
+    {
+        var hideState = new AudioHistogramHideState();
+        Assert.False(hideState.IsVisible(false, "article-a"));
+    }
+
+    [Fact]
     public void Analyze_Silence_StaysNearBaseline()
     {
         var samples = new float[AudioSpectrum.DefaultFftSize];

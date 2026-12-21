@@ -168,6 +168,8 @@ public partial class MainWindow : Window
     private bool _histogramResizeDragging;
     private double _histogramResizeStartY;
     private double _histogramResizeStartHeight;
+    private bool _audioHistogramSettingEnabled = true;
+    private readonly AudioHistogramHideState _audioHistogramHideState = new();
     private const double MinArticleReaderHeight = 120;
     private double _navigationPaneWidth = UiPreferencesService.DefaultNavigationPaneWidth;
     private bool _navigationPaneCollapsed;
@@ -444,6 +446,7 @@ public partial class MainWindow : Window
         BuildNavigationTree();
         ShowArticleTextToggle.IsChecked = _settings.ShowArticleText;
         _audioHistogramHeight = AppSettings.ClampAudioHistogramHeight(_settings.AudioHistogramHeight);
+        _audioHistogramSettingEnabled = _settings.ShowAudioHistogram;
         ApplyAudioHistogramSetting(_settings.ShowAudioHistogram);
         SetUnplayedFilterState(_settings.ShowUnplayedOnly);
         SetStarredOnlyFilterState(_settings.ShowStarredOnly);
@@ -1301,18 +1304,118 @@ public partial class MainWindow : Window
 
     private void ApplyAudioHistogramSetting(bool enabled)
     {
-        AudioHistogram?.SetEnabled(enabled);
-        if (AudioHistogramResizeHost is not null)
+        if (enabled && !_audioHistogramSettingEnabled)
         {
-            AudioHistogramResizeHost.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+            _audioHistogramHideState.ClearTemporary();
         }
 
-        if (enabled)
+        _audioHistogramSettingEnabled = enabled;
+        RefreshAudioHistogramVisibility();
+    }
+
+    private void RefreshAudioHistogramVisibility()
+    {
+        ApplyAudioHistogramVisibility(restoreHeight: true);
+        SyncAudioHistogram();
+    }
+
+    private void ApplyAudioHistogramVisibility(bool restoreHeight = false)
+    {
+        var visible = _audioHistogramHideState.IsVisible(
+            _audioHistogramSettingEnabled,
+            _currentArticle?.FilePath);
+        var wasVisible = AudioHistogramResizeHost is { Visibility: Visibility.Visible };
+        AudioHistogram?.SetEnabled(visible);
+        if (AudioHistogramResizeHost is not null)
+        {
+            AudioHistogramResizeHost.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (AudioHistogramCloseButton is not null)
+        {
+            AudioHistogramCloseButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (visible && (restoreHeight || !wasVisible))
         {
             ApplyAudioHistogramHeight(_audioHistogramHeight);
         }
+    }
 
-        SyncAudioHistogram();
+    private void AudioHistogramCloseButton_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        var choice = AppMessageDialog.ShowChoices(
+            this,
+            "How would you like to hide the audio histogram?\n\nHide for this article keeps it hidden until you switch to or play a different article.\nHide until restart keeps it hidden for the rest of this session.\nTurn off permanently updates Settings. You can turn the histogram back on there at any time.",
+            "Hide audio histogram",
+            MessageBoxImage.Question,
+            [
+                new ThemedDialogButton
+                {
+                    Label = "Hide for this article",
+                    ChoiceId = "article",
+                    Result = MessageBoxResult.Yes
+                },
+                new ThemedDialogButton
+                {
+                    Label = "Hide until restart",
+                    ChoiceId = "restart",
+                    Result = MessageBoxResult.No
+                },
+                new ThemedDialogButton
+                {
+                    Label = "Turn off permanently",
+                    ChoiceId = "permanent",
+                    Result = MessageBoxResult.OK
+                },
+                new ThemedDialogButton
+                {
+                    Label = "Cancel",
+                    ChoiceId = "cancel",
+                    Result = MessageBoxResult.Cancel,
+                    IsCancel = true,
+                    IsDefault = true
+                }
+            ]);
+
+        switch (choice)
+        {
+            case "article":
+                _audioHistogramHideState.HideForArticle(_currentArticle?.FilePath);
+                RefreshAudioHistogramVisibility();
+                StatusText.Text = "Audio histogram hidden for this article.";
+                break;
+            case "restart":
+                _audioHistogramHideState.HideUntilRestart();
+                RefreshAudioHistogramVisibility();
+                StatusText.Text = "Audio histogram hidden until AnchorFeeds is restarted.";
+                break;
+            case "permanent":
+                TurnOffAudioHistogramPermanently();
+                break;
+        }
+    }
+
+    private void TurnOffAudioHistogramPermanently()
+    {
+        try
+        {
+            _settingsService.SaveShowAudioHistogram(false);
+            _settings.ShowAudioHistogram = false;
+            _audioHistogramHideState.ClearTemporary();
+            ApplyAudioHistogramSetting(false);
+            StatusText.Text = "Audio histogram turned off. Re-enable it in Settings.";
+        }
+        catch (Exception ex)
+        {
+            AppMessageDialog.Show(
+                this,
+                ex.Message,
+                "Could not save audio histogram setting",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
     }
 
     private void ApplyAudioHistogramHeight(double height)
@@ -1472,6 +1575,7 @@ public partial class MainWindow : Window
             sourcePath = source.IsFile ? source.LocalPath : source.OriginalString;
         }
 
+        ApplyAudioHistogramVisibility();
         var visible = IsVisible && WindowState != WindowState.Minimized;
         AudioHistogram.UpdatePlayback(
             sourcePath,
@@ -2486,6 +2590,7 @@ public partial class MainWindow : Window
         }
 
         _currentArticle = selected;
+        RefreshAudioHistogramVisibility();
         _library.RecordViewed(selected);
         UpdatePlayPauseButton();
         NowPlayingTitle.Text = selected.Title;
@@ -3954,6 +4059,7 @@ public partial class MainWindow : Window
             UpdateArticleMediaLayout();
             StopCurrentAudio();
             _currentArticle = selected;
+            RefreshAudioHistogramVisibility();
             _playbackStarted = false;
             _scanModeForCurrentArticle = _settings.ScanMode &&
                 !(_settings.FullModeForFavorites && (selected.IsFavoriteCategory || selected.IsStarred));
@@ -3985,6 +4091,7 @@ public partial class MainWindow : Window
 
         StopCurrentAudio();
         _currentArticle = selected;
+        RefreshAudioHistogramVisibility();
         _playbackStarted = false;
         _scanModeForCurrentArticle = _settings.ScanMode &&
             !(_settings.FullModeForFavorites && (selected.IsFavoriteCategory || selected.IsStarred));
