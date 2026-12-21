@@ -1,0 +1,205 @@
+name: Prune releases
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      keep_count:
+        description: Maximum number of published releases to keep
+        type: number
+        default: 10
+        required: false
+      prune_legacy_semver:
+        description: Delete published legacy 1.x-style semver releases (v1.0 through v1.0.7)
+        type: boolean
+        default: false
+      dry_run:
+        description: Log releases that would be deleted without deleting them
+        type: boolean
+        default: false
+      delete_tags:
+        description: Also delete git tags for deleted releases
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prune-releases
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prune published releases
+        uses: actions/github-script@v9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          script: |
+            const DEFAULT_KEEP_COUNT = 10;
+            const LEGACY_SEMVER = /^v?\d+\.\d+(\.\d+)?$/;
+
+            function asBoolean(value, fallback) {
+              if (value === undefined || value === null || value === '') {
+                return fallback;
+              }
+              if (typeof value === 'boolean') {
+                return value;
+              }
+              return String(value).toLowerCase() === 'true';
+            }
+
+            function asKeepCount(value) {
+              if (value === undefined || value === null || value === '') {
+                return DEFAULT_KEEP_COUNT;
+              }
+              const parsed = Number(value);
+              if (!Number.isInteger(parsed) || parsed < 1) {
+                throw new Error(`keep_count must be an integer >= 1, got ${value}`);
+              }
+              return parsed;
+            }
+
+            function releaseTimestamp(release) {
+              return Date.parse(release.published_at || release.created_at || 0) || 0;
+            }
+
+            function describeRelease(release) {
+              const published = release.published_at || release.created_at || 'unknown time';
+              return `${release.tag_name} (id ${release.id}, published ${published})`;
+            }
+
+            const inputs = context.payload.inputs || {};
+            const isDispatch = context.eventName === 'workflow_dispatch';
+            const keepCount = isDispatch ? asKeepCount(inputs.keep_count) : DEFAULT_KEEP_COUNT;
+            const pruneLegacySemver = isDispatch ? asBoolean(inputs.prune_legacy_semver, false) : false;
+            const dryRun = isDispatch ? asBoolean(inputs.dry_run, false) : false;
+            const deleteTags = isDispatch ? asBoolean(inputs.delete_tags, false) : false;
+
+            core.info(`keep_count=${keepCount}`);
+            core.info(`prune_legacy_semver=${pruneLegacySemver}`);
+            core.info(`dry_run=${dryRun}`);
+            core.info(`delete_tags=${deleteTags}`);
+
+            const releases = await github.paginate(github.rest.repos.listReleases, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100,
+            });
+
+            const drafts = releases.filter((release) => release.draft);
+            const published = releases
+              .filter((release) => !release.draft)
+              .sort((left, right) => {
+                const delta = releaseTimestamp(right) - releaseTimestamp(left);
+                if (delta !== 0) {
+                  return delta;
+                }
+                return right.id - left.id;
+              });
+
+            core.info(`Found ${releases.length} release(s): ${published.length} published, ${drafts.length} draft.`);
+            for (const draft of drafts) {
+              core.info(`Keeping draft release ${describeRelease(draft)}`);
+            }
+
+            const deletions = new Map();
+
+            if (pruneLegacySemver) {
+              for (const release of published) {
+                if (LEGACY_SEMVER.test(release.tag_name || '')) {
+                  deletions.set(release.id, {
+                    release,
+                    reasons: ['legacy semver'],
+                  });
+                }
+              }
+            }
+
+            const remainingPublished = published.filter((release) => !deletions.has(release.id));
+            remainingPublished.forEach((release, index) => {
+              if (index < keepCount) {
+                core.info(`Keeping published release ${describeRelease(release)}`);
+                return;
+              }
+              const existing = deletions.get(release.id);
+              if (existing) {
+                existing.reasons.push(`beyond keep_count ${keepCount}`);
+                return;
+              }
+              deletions.set(release.id, {
+                release,
+                reasons: [`beyond keep_count ${keepCount}`],
+              });
+            });
+
+            const planned = [...deletions.values()].sort(
+              (left, right) => releaseTimestamp(left.release) - releaseTimestamp(right.release)
+            );
+
+            if (planned.length === 0) {
+              core.info('No published releases need to be deleted.');
+            }
+
+            const deleted = [];
+            for (const item of planned) {
+              const { release, reasons } = item;
+              if (release.draft) {
+                core.warning(`Skipping draft release ${describeRelease(release)}`);
+                continue;
+              }
+
+              const reasonText = reasons.join(', ');
+              if (dryRun) {
+                core.info(`DRY RUN: would delete published release ${describeRelease(release)} [${reasonText}]`);
+                if (deleteTags) {
+                  core.info(`DRY RUN: would delete git tag ${release.tag_name}`);
+                }
+                deleted.push(release.tag_name);
+                continue;
+              }
+
+              core.info(`Deleting published release ${describeRelease(release)} [${reasonText}]`);
+              await github.rest.repos.deleteRelease({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                release_id: release.id,
+              });
+
+              if (deleteTags && release.tag_name) {
+                try {
+                  await github.rest.git.deleteRef({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    ref: `tags/${release.tag_name}`,
+                  });
+                  core.info(`Deleted git tag ${release.tag_name}`);
+                } catch (error) {
+                  if (error.status !== 404) {
+                    throw error;
+                  }
+                  core.info(`Git tag ${release.tag_name} was already absent`);
+                }
+              } else if (release.tag_name) {
+                core.info(`Keeping git tag ${release.tag_name}`);
+              }
+
+              deleted.push(release.tag_name);
+            }
+
+            const summary = [
+              '## Release retention',
+              '',
+              `- keep_count: ${keepCount}`,
+              `- prune_legacy_semver: ${pruneLegacySemver}`,
+              `- dry_run: ${dryRun}`,
+              `- delete_tags: ${deleteTags}`,
+              `- drafts kept: ${drafts.length}`,
+              `- published releases before prune: ${published.length}`,
+              `- ${dryRun ? 'would delete' : 'deleted'}: ${deleted.length ? deleted.join(', ') : 'none'}`,
+            ];
+            await core.summary.addRaw(summary.join('\n')).write();
