@@ -2,7 +2,10 @@ using AnchorFeeds.Models;
 
 namespace AnchorFeeds.Services;
 
-public sealed record ThemeChoice(string Id, string DisplayName);
+public sealed record ThemeChoice(string Id, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
 
 /// <summary>
 /// Theme dropdown rules: a skin default theme is listed only while that skin is selected,

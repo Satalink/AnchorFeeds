@@ -150,4 +150,7 @@ public sealed class FeedConfiguration
     }
 }
 
-public sealed record FeedOption(string Value, string Label);
+public sealed record FeedOption(string Value, string Label)
+{
+    public override string ToString() => Label;
+}
