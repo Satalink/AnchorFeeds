@@ -1,3 +1,4 @@
+using AnchorFeeds;
 using AnchorFeeds.Models;
 using AnchorFeeds.Services;
 using Xunit;
@@ -47,6 +48,30 @@ public sealed class SkinDefaultThemeTests : IDisposable
 
         var editorial = SkinComposition.Compose(ThemeCatalog.EditorialDeskPalette, SkinCatalog.EditorialDeskSkin.Tokens);
         Assert.Equal("#FF0E1A2B", editorial.SidebarBackground);
+    }
+
+    [Fact]
+    public void ThemeChoice_ToString_ReturnsDisplayName()
+    {
+        var choice = new ThemeChoice(SkinCatalog.BroadcastStudio, "Broadcast Studio");
+        Assert.Equal("Broadcast Studio", choice.ToString());
+        Assert.Equal(choice.DisplayName, choice.ToString());
+    }
+
+    [Fact]
+    public void SkinPickerItem_ToString_ReturnsDisplayName()
+    {
+        var item = new SettingsWindow.SkinPickerItem(SkinCatalog.BroadcastStudio, "Broadcast Studio", "Included");
+        Assert.Equal("Broadcast Studio", item.ToString());
+        Assert.Equal(item.DisplayName, item.ToString());
+    }
+
+    [Fact]
+    public void FeedOption_ToString_ReturnsLabel()
+    {
+        var option = new FeedOption("technology", "Technology & Computing");
+        Assert.Equal("Technology & Computing", option.ToString());
+        Assert.Equal(option.Label, option.ToString());
     }
 
     [Fact]

@@ -656,7 +656,10 @@ public partial class SettingsWindow : Window
         AppearanceService.Apply(theme, skin, _settings.CustomTheme);
     }
 
-    private sealed record SkinPickerItem(string Id, string DisplayName, string Group);
+    internal sealed record SkinPickerItem(string Id, string DisplayName, string Group)
+    {
+        public override string ToString() => DisplayName;
+    }
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)
     {
