@@ -819,6 +819,7 @@
                             BorderBrush="{Binding PlayerBarBorderBrush, Source={x:Static services:SkinState.Current}}"
                             BorderThickness="{Binding PlayerBarBorderThickness, Source={x:Static services:SkinState.Current}}"
                             Effect="{Binding PlayerBarEffect, Source={x:Static services:SkinState.Current}}">
+                    <StackPanel>
                     <DockPanel x:Name="PlayerTransport" LastChildFill="True">
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Padding="7" Margin="0,0,4,0" Click="PreviousButton_Click"
@@ -888,6 +889,9 @@
                                        Margin="0,2,0,0" />
                         </StackPanel>
                     </DockPanel>
+                    <controls:AudioHistogramView x:Name="AudioHistogram" Margin="0,6,0,0"
+                                                 AutomationProperties.Name="Audio histogram" />
+                    </StackPanel>
                     </Border>
                     </ContentControl>
                     <MediaElement x:Name="AudioPlayer" Grid.Row="2" Height="1" Opacity="0"
