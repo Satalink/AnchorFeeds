@@ -16,6 +16,93 @@ public static class WindowBevelComposition
     public static double EffectiveWidth(double skinWidth, bool maximized) =>
         maximized ? 0 : Math.Clamp(skinWidth, MinWidth, MaxWidth);
 
+    public static double ClampBevelWidth(double frameWidth, double frameHeight, double bevelWidth)
+    {
+        if (bevelWidth <= 0 || frameWidth <= 0 || frameHeight <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Min(bevelWidth, Math.Min(frameWidth, frameHeight) / 2d);
+    }
+
+    /// <summary>
+    /// Builds four 45-degree mitered trapezoids whose perpendicular gradients run
+    /// from the darker outer edge to the lighter inner lip.
+    /// </summary>
+    public static IReadOnlyList<WindowBevelSideGeometry> CreateMiteredFrame(
+        double frameWidth,
+        double frameHeight,
+        double bevelWidth)
+    {
+        var bevel = ClampBevelWidth(frameWidth, frameHeight, bevelWidth);
+        if (bevel <= 0)
+        {
+            return [];
+        }
+
+        var innerRight = frameWidth - bevel;
+        var innerBottom = frameHeight - bevel;
+        var midX = frameWidth / 2d;
+        var midY = frameHeight / 2d;
+
+        return
+        [
+            new WindowBevelSideGeometry
+            {
+                Side = WindowBevelSide.Top,
+                Corners =
+                [
+                    new WindowBevelPoint(0, 0),
+                    new WindowBevelPoint(frameWidth, 0),
+                    new WindowBevelPoint(innerRight, bevel),
+                    new WindowBevelPoint(bevel, bevel)
+                ],
+                GradientOuter = new WindowBevelPoint(midX, 0),
+                GradientInner = new WindowBevelPoint(midX, bevel)
+            },
+            new WindowBevelSideGeometry
+            {
+                Side = WindowBevelSide.Bottom,
+                Corners =
+                [
+                    new WindowBevelPoint(bevel, innerBottom),
+                    new WindowBevelPoint(innerRight, innerBottom),
+                    new WindowBevelPoint(frameWidth, frameHeight),
+                    new WindowBevelPoint(0, frameHeight)
+                ],
+                GradientOuter = new WindowBevelPoint(midX, frameHeight),
+                GradientInner = new WindowBevelPoint(midX, innerBottom)
+            },
+            new WindowBevelSideGeometry
+            {
+                Side = WindowBevelSide.Left,
+                Corners =
+                [
+                    new WindowBevelPoint(0, 0),
+                    new WindowBevelPoint(bevel, bevel),
+                    new WindowBevelPoint(bevel, innerBottom),
+                    new WindowBevelPoint(0, frameHeight)
+                ],
+                GradientOuter = new WindowBevelPoint(0, midY),
+                GradientInner = new WindowBevelPoint(bevel, midY)
+            },
+            new WindowBevelSideGeometry
+            {
+                Side = WindowBevelSide.Right,
+                Corners =
+                [
+                    new WindowBevelPoint(frameWidth, 0),
+                    new WindowBevelPoint(frameWidth, frameHeight),
+                    new WindowBevelPoint(innerRight, innerBottom),
+                    new WindowBevelPoint(innerRight, bevel)
+                ],
+                GradientOuter = new WindowBevelPoint(frameWidth, midY),
+                GradientInner = new WindowBevelPoint(innerRight, midY)
+            }
+        ];
+    }
+
     public static WindowBevelPalette Derive(
         ThemeTokens theme,
         SkinTokens skin,
@@ -32,7 +119,6 @@ public static class WindowBevelComposition
         var strength = Math.Clamp(skin.WindowBevelStrength, MinStrength, MaxStrength);
         var width = Math.Clamp(skin.WindowBevelWidth, MinWidth, MaxWidth);
         var window = ColorMath.Parse(palette.WindowBackground);
-        var elevated = ColorMath.Parse(palette.ElevatedBackground);
         var highlight = ColorMath.Parse(palette.Highlight);
         var border = ColorMath.Parse(active ? palette.WindowBorderActive : palette.WindowBorder);
         var light = ColorMath.IsLight(window);
@@ -41,28 +127,31 @@ public static class WindowBevelComposition
         var black = new ColorMath.Rgba(window.A, 0, 0, 0);
 
         var specularTarget = light ? white : ColorMath.Mix(coolWhite, highlight, 0.28);
-        var specular = ColorMath.Mix(window, specularTarget, 0.16 + (0.42 * strength));
-        var face = ColorMath.Mix(window, elevated, 0.28 + (0.30 * strength));
-        var shadow = ColorMath.Mix(window, black, 0.14 + (0.34 * strength));
+        var outerEdge = ColorMath.Mix(window, black, 0.22 + (0.40 * strength));
+        var innerEdge = ColorMath.Mix(window, specularTarget, 0.18 + (0.42 * strength));
         var well = ColorMath.Mix(border, black, 0.22 + (0.28 * strength));
         var outer = ColorMath.Mix(border, light ? black : white, 0.12 + (0.10 * strength));
-        var wellHighlight = ColorMath.Mix(face, specularTarget, 0.22 + (0.18 * strength));
+        var wellHighlight = ColorMath.Mix(innerEdge, specularTarget, 0.28 + (0.22 * strength));
+
+        if (ColorMath.RelativeLuminance(innerEdge) <= ColorMath.RelativeLuminance(outerEdge))
+        {
+            innerEdge = ColorMath.Mix(innerEdge, specularTarget, 0.55);
+            outerEdge = ColorMath.Mix(outerEdge, black, 0.35);
+        }
 
         if (glass)
         {
             var rimOpacity = Math.Clamp((window.A / 255d) + 0.22 + (0.18 * strength), 0.28, 0.78);
-            specular = ColorMath.WithOpacity(specular, Math.Min(1, rimOpacity + 0.12));
-            face = ColorMath.WithOpacity(face, rimOpacity);
-            shadow = ColorMath.WithOpacity(shadow, Math.Min(1, rimOpacity + 0.08));
+            outerEdge = ColorMath.WithOpacity(outerEdge, Math.Min(1, rimOpacity + 0.08));
+            innerEdge = ColorMath.WithOpacity(innerEdge, Math.Min(1, rimOpacity + 0.12));
             well = ColorMath.WithOpacity(well, Math.Min(1, rimOpacity + 0.16));
             outer = ColorMath.WithOpacity(outer, Math.Min(1, rimOpacity + 0.10));
             wellHighlight = ColorMath.WithOpacity(wellHighlight, Math.Min(1, rimOpacity + 0.10));
         }
         else
         {
-            specular = specular with { A = 255 };
-            face = face with { A = 255 };
-            shadow = shadow with { A = 255 };
+            outerEdge = outerEdge with { A = 255 };
+            innerEdge = innerEdge with { A = 255 };
             well = well with { A = 255 };
             outer = outer with { A = 255 };
             wellHighlight = wellHighlight with { A = 255 };
@@ -73,9 +162,8 @@ public static class WindowBevelComposition
             Width = width,
             Strength = strength,
             Enabled = width > 0 && strength > 0,
-            Specular = ColorMath.ToHex(specular),
-            Face = ColorMath.ToHex(face),
-            Shadow = ColorMath.ToHex(shadow),
+            OuterEdge = ColorMath.ToHex(outerEdge),
+            InnerEdge = ColorMath.ToHex(innerEdge),
             Well = ColorMath.ToHex(well),
             WellHighlight = ColorMath.ToHex(wellHighlight),
             Outer = ColorMath.ToHex(outer)
@@ -83,14 +171,31 @@ public static class WindowBevelComposition
     }
 }
 
+public enum WindowBevelSide
+{
+    Top,
+    Bottom,
+    Left,
+    Right
+}
+
+public readonly record struct WindowBevelPoint(double X, double Y);
+
+public sealed class WindowBevelSideGeometry
+{
+    public required WindowBevelSide Side { get; init; }
+    public required IReadOnlyList<WindowBevelPoint> Corners { get; init; }
+    public required WindowBevelPoint GradientOuter { get; init; }
+    public required WindowBevelPoint GradientInner { get; init; }
+}
+
 public sealed class WindowBevelPalette
 {
     public double Width { get; init; }
     public double Strength { get; init; }
     public bool Enabled { get; init; }
-    public required string Specular { get; init; }
-    public required string Face { get; init; }
-    public required string Shadow { get; init; }
+    public required string OuterEdge { get; init; }
+    public required string InnerEdge { get; init; }
     public required string Well { get; init; }
     public required string WellHighlight { get; init; }
     public required string Outer { get; init; }

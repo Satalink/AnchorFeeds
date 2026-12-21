@@ -62,7 +62,7 @@ public static class SkinCatalog
             ShowOnAirBadge = true,
             SidebarStyle = "standard",
             ListItemStyle = "structured",
-            WindowBevelWidth = 23,
+            WindowBevelWidth = 25,
             WindowBevelStrength = 0.88
         },
         ThemeCatalog.BroadcastStudioPalette);
@@ -96,7 +96,7 @@ public static class SkinCatalog
             PaneOpacity = 0.48,
             CardOpacity = 0.62,
             SelectedOpacity = 0.78,
-            WindowBevelWidth = 23,
+            WindowBevelWidth = 25,
             WindowBevelStrength = 0.72
         },
         ThemeCatalog.ModernGlassPalette);
@@ -126,7 +126,7 @@ public static class SkinCatalog
             ShowOnAirBadge = false,
             SidebarStyle = "contrast",
             ListItemStyle = "editorial",
-            WindowBevelWidth = 21,
+            WindowBevelWidth = 25,
             WindowBevelStrength = 0.58
         },
         ThemeCatalog.EditorialDeskPalette);

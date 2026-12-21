@@ -53,9 +53,9 @@ public sealed class IncludedSkinTests : IDisposable
         Assert.Equal("editorial", SkinCatalog.EditorialDeskSkin.Tokens.PlayerBarStyle);
         Assert.Equal("contrast", SkinCatalog.EditorialDeskSkin.Tokens.SidebarStyle);
         Assert.Equal(0, SkinCatalog.ClassicSkin.Tokens.WindowBevelWidth);
-        Assert.Equal(23, SkinCatalog.BroadcastStudioSkin.Tokens.WindowBevelWidth);
-        Assert.Equal(23, SkinCatalog.ModernGlassSkin.Tokens.WindowBevelWidth);
-        Assert.Equal(21, SkinCatalog.EditorialDeskSkin.Tokens.WindowBevelWidth);
+        Assert.Equal(25, SkinCatalog.BroadcastStudioSkin.Tokens.WindowBevelWidth);
+        Assert.Equal(25, SkinCatalog.ModernGlassSkin.Tokens.WindowBevelWidth);
+        Assert.Equal(25, SkinCatalog.EditorialDeskSkin.Tokens.WindowBevelWidth);
         Assert.Equal(SkinCatalog.Classic, SkinCatalog.DefaultSkin);
     }
 
