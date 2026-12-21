@@ -28,10 +28,7 @@
             </Setter>
         </Style>
     </Window.Resources>
-    <Border x:Name="ChromeRoot"
-            BorderBrush="{DynamicResource WindowBorderBrush}"
-            BorderThickness="1"
-            Background="{DynamicResource WindowBackgroundBrush}">
+    <controls:WindowBevelFrame x:Name="ChromeRoot">
     <DockPanel>
         <controls:WindowChrome x:Name="TitleBarChrome" DockPanel.Dock="Top" />
     <Grid Margin="{DynamicResource ContentMargin}" Background="{DynamicResource WindowBackgroundBrush}">
@@ -917,5 +914,5 @@
         </Border>
     </Grid>
     </DockPanel>
-    </Border>
+    </controls:WindowBevelFrame>
 </Window>

@@ -28,4 +28,6 @@
     <sys:Boolean x:Key="ShowOnAirBadge">False</sys:Boolean>
     <sys:String x:Key="SidebarStyle">floating</sys:String>
     <sys:String x:Key="ListItemStyle">card</sys:String>
+    <sys:Double x:Key="WindowBevelWidth">23</sys:Double>
+    <sys:Double x:Key="WindowBevelStrength">0.72</sys:Double>
 </ResourceDictionary>

@@ -29,6 +29,8 @@ public sealed class SkinTokens
     public double PaneOpacity { get; init; } = 1;
     public double CardOpacity { get; init; } = 1;
     public double SelectedOpacity { get; init; } = 1;
+    public double WindowBevelWidth { get; init; }
+    public double WindowBevelStrength { get; init; }
 
     public bool UsesGlassMaterial =>
         BackdropCapability.Equals("acrylic", StringComparison.OrdinalIgnoreCase) ||
@@ -85,6 +87,8 @@ public sealed class SkinTokens
         ValidateRange(PaneOpacity, 0.35, 1, context, "pane_opacity");
         ValidateRange(CardOpacity, 0.45, 1, context, "card_opacity");
         ValidateRange(SelectedOpacity, 0.60, 1, context, "selected_opacity");
+        ValidateRange(WindowBevelWidth, 0, 30, context, "window_bevel_width");
+        ValidateRange(WindowBevelStrength, 0, 1, context, "window_bevel_strength");
     }
 
     private static void ValidateFontFamily(string? value, string context, string tokenName)
@@ -145,6 +149,8 @@ public sealed class SkinTokenOverrides
     public double? PaneOpacity { get; set; }
     public double? CardOpacity { get; set; }
     public double? SelectedOpacity { get; set; }
+    public double? WindowBevelWidth { get; set; }
+    public double? WindowBevelStrength { get; set; }
 
     public SkinTokens MergeOnto(SkinTokens baseline) => new()
     {
@@ -170,7 +176,9 @@ public sealed class SkinTokenOverrides
         WindowTintOpacity = WindowTintOpacity ?? baseline.WindowTintOpacity,
         PaneOpacity = PaneOpacity ?? baseline.PaneOpacity,
         CardOpacity = CardOpacity ?? baseline.CardOpacity,
-        SelectedOpacity = SelectedOpacity ?? baseline.SelectedOpacity
+        SelectedOpacity = SelectedOpacity ?? baseline.SelectedOpacity,
+        WindowBevelWidth = WindowBevelWidth ?? baseline.WindowBevelWidth,
+        WindowBevelStrength = WindowBevelStrength ?? baseline.WindowBevelStrength
     };
 
     private static string FirstNonEmpty(string? value, string fallback) =>

@@ -5261,9 +5261,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        ChromeRoot.SetResourceReference(
-            Border.BorderBrushProperty,
-            IsActive ? "WindowBorderActiveBrush" : "WindowBorderBrush");
+        ChromeRoot.RefreshChrome();
     }
 
     protected override void OnStateChanged(EventArgs e)

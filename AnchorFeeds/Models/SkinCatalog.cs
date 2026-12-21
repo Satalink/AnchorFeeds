@@ -32,7 +32,9 @@ public static class SkinCatalog
             PlayerTitleFontSize = 24,
             ShowOnAirBadge = false,
             SidebarStyle = "standard",
-            ListItemStyle = "row"
+            ListItemStyle = "row",
+            WindowBevelWidth = 0,
+            WindowBevelStrength = 0
         });
 
     public static SkinDefinition BroadcastStudioSkin { get; } = CreateBuiltIn(
@@ -59,7 +61,9 @@ public static class SkinCatalog
             PlayerTitleFontSize = 22,
             ShowOnAirBadge = true,
             SidebarStyle = "standard",
-            ListItemStyle = "structured"
+            ListItemStyle = "structured",
+            WindowBevelWidth = 23,
+            WindowBevelStrength = 0.88
         },
         ThemeCatalog.BroadcastStudioPalette);
 
@@ -91,7 +95,9 @@ public static class SkinCatalog
             WindowTintOpacity = 0.18,
             PaneOpacity = 0.48,
             CardOpacity = 0.62,
-            SelectedOpacity = 0.78
+            SelectedOpacity = 0.78,
+            WindowBevelWidth = 23,
+            WindowBevelStrength = 0.72
         },
         ThemeCatalog.ModernGlassPalette);
 
@@ -119,7 +125,9 @@ public static class SkinCatalog
             PlayerTitleFontSize = 28,
             ShowOnAirBadge = false,
             SidebarStyle = "contrast",
-            ListItemStyle = "editorial"
+            ListItemStyle = "editorial",
+            WindowBevelWidth = 21,
+            WindowBevelStrength = 0.58
         },
         ThemeCatalog.EditorialDeskPalette);
 

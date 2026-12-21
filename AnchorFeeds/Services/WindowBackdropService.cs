@@ -124,15 +124,22 @@ public static class WindowBackdropService
         if (WindowBackdropPolicy.UsesSystemBackdrop(effective))
         {
             window.Background = Brushes.Transparent;
-            if (window.Content is Border chrome)
-            {
-                chrome.SetResourceReference(Border.BackgroundProperty, "WindowBackgroundBrush");
-            }
-
+            ApplyRootSurface(window);
             return;
         }
 
         window.SetResourceReference(Control.BackgroundProperty, "WindowBackgroundBrush");
+        ApplyRootSurface(window);
+    }
+
+    private static void ApplyRootSurface(Window window)
+    {
+        if (window.Content is Controls.WindowBevelFrame frame)
+        {
+            frame.ApplySurface(LastEffectiveMode);
+            return;
+        }
+
         if (window.Content is Border root)
         {
             root.SetResourceReference(Border.BackgroundProperty, "WindowBackgroundBrush");

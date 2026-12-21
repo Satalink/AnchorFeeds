@@ -24,4 +24,6 @@
     <sys:Boolean x:Key="ShowOnAirBadge">False</sys:Boolean>
     <sys:String x:Key="SidebarStyle">standard</sys:String>
     <sys:String x:Key="ListItemStyle">row</sys:String>
+    <sys:Double x:Key="WindowBevelWidth">0</sys:Double>
+    <sys:Double x:Key="WindowBevelStrength">0</sys:Double>
 </ResourceDictionary>

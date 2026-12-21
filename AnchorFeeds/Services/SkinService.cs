@@ -102,7 +102,10 @@ public static class SkinService
         resources["PaneOpacity"] = tokens.PaneOpacity;
         resources["CardOpacity"] = tokens.CardOpacity;
         resources["SelectedOpacity"] = tokens.SelectedOpacity;
+        resources["WindowBevelWidth"] = tokens.WindowBevelWidth;
+        resources["WindowBevelStrength"] = tokens.WindowBevelStrength;
         GlassMaterial.ApplyToResources(tokens, ThemeService.CurrentPalette, WindowBackdropService.LastEffectiveMode);
+        ApplyBevelResources(tokens);
         SkinState.Current.Apply(CurrentSkinDefinition(tokens), composition);
     }
 
@@ -120,6 +123,28 @@ public static class SkinService
         IsBuiltIn = CurrentDefinition.IsBuiltIn,
         DefaultTheme = CurrentDefinition.DefaultTheme
     };
+
+    private static void ApplyBevelResources(SkinTokens tokens)
+    {
+        if (Application.Current is null)
+        {
+            return;
+        }
+
+        var palette = WindowBevelComposition.Derive(
+            ThemeService.CurrentPalette,
+            tokens,
+            active: true,
+            WindowBackdropService.LastEffectiveMode);
+        var resources = Application.Current.Resources;
+        resources["WindowBevelSpecularBrush"] = Brush(palette.Specular);
+        resources["WindowBevelFaceBrush"] = Brush(palette.Face);
+        resources["WindowBevelShadowBrush"] = Brush(palette.Shadow);
+        resources["WindowBevelWellBrush"] = Brush(palette.Well);
+        resources["WindowBevelWellHighlightBrush"] = Brush(palette.WellHighlight);
+        resources["WindowBevelOuterBrush"] = Brush(palette.Outer);
+        resources["WindowBevelPadding"] = new Thickness(palette.Enabled ? palette.Width : 0);
+    }
 
     private static SolidColorBrush Brush(string color)
     {

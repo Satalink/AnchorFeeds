@@ -47,7 +47,11 @@ public static class FramelessWindow
             source?.AddHook(WindowHook);
             WindowBackdropService.Apply(window);
         };
-        window.StateChanged += (_, _) => ApplyMaximizedPadding(window);
+        window.StateChanged += (_, _) =>
+        {
+            ApplyMaximizedPadding(window);
+            ApplyChromeMetrics(window);
+        };
         window.Closed += (_, _) => AttachedWindows.Remove(window);
         window.PreviewKeyDown += Window_PreviewKeyDown;
         ApplyMaximizedPadding(window);
@@ -74,6 +78,20 @@ public static class FramelessWindow
         if (Application.Current?.Resources["TitleBarHeight"] is double height)
         {
             captionHeight = height;
+        }
+
+        var bevelWidth = 0d;
+        if (Application.Current?.Resources["WindowBevelWidth"] is double skinBevel)
+        {
+            bevelWidth = WindowBevelComposition.EffectiveWidth(
+                skinBevel,
+                window.WindowState == WindowState.Maximized);
+        }
+
+        captionHeight += bevelWidth;
+        if (window.WindowState == WindowState.Maximized && window.Content is FrameworkElement root)
+        {
+            captionHeight += root.Margin.Top;
         }
 
         var resize = window.ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip

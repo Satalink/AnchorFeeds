@@ -124,6 +124,14 @@ public sealed class UserSkinTokenManifest
     [JsonPropertyName("selected_opacity")]
     public double? SelectedOpacity { get; set; }
 
+    [YamlMember(Alias = "window_bevel_width")]
+    [JsonPropertyName("window_bevel_width")]
+    public double? WindowBevelWidth { get; set; }
+
+    [YamlMember(Alias = "window_bevel_strength")]
+    [JsonPropertyName("window_bevel_strength")]
+    public double? WindowBevelStrength { get; set; }
+
     public SkinTokenOverrides ToOverrides() => new()
     {
         HeadlineFontFamily = HeadlineFontFamily,
@@ -148,6 +156,8 @@ public sealed class UserSkinTokenManifest
         WindowTintOpacity = WindowTintOpacity,
         PaneOpacity = PaneOpacity,
         CardOpacity = CardOpacity,
-        SelectedOpacity = SelectedOpacity
+        SelectedOpacity = SelectedOpacity,
+        WindowBevelWidth = WindowBevelWidth,
+        WindowBevelStrength = WindowBevelStrength
     };
 }
