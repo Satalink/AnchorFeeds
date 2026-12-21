@@ -125,7 +125,7 @@ In **Settings > Ticker**, enable the ticker for a minimized window, when closed 
 - **Ticker controls:** pause/resume scrolling, close the ticker, cycle through five scroll speeds, or mute/unmute title narration. Left- or right-clicking close hides the ticker until the main window is restored, even if new articles arrive.
 - When a new headline arrives and there is room after the current rotation, scrolling pauses briefly while it slides in from the right.
 - **Headlines:** hover to pause scrolling, or drag horizontally to browse. Each headline has buttons to play its body audio, mark it read, or delete it. Left and right clicks can each be configured to open the article in the app or browser, play its body in the app or ticker, or mark it read.
-- **Options:** adjust the font, height, speed and position in Ticker settings. In Groups settings, choose which groups appear in the ticker and which can generate notifications. Windows notifications appear only when the ticker is inactive; sounds play while the ticker is active and audio is unmuted.
+- **Options:** adjust the font, speed and position in Ticker settings. In Groups settings, choose which groups appear in the ticker and which can generate notifications. Windows notifications appear only when the ticker is inactive; sounds play while the ticker is active and audio is unmuted.
 
 ### Hot keys
 

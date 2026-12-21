@@ -873,18 +873,6 @@
                             <ComboBoxItem Content="24" />
                             <ComboBoxItem Content="28" />
                         </ComboBox>
-                        <TextBlock Text="Ticker height" FontWeight="SemiBold" Margin="0,8,0,0" />
-                        <ComboBox x:Name="TickerHeightComboBox" IsEditable="True" Margin="0,4,0,4">
-                            <ComboBoxItem Content="48" />
-                            <ComboBoxItem Content="56" />
-                            <ComboBoxItem Content="64" />
-                            <ComboBoxItem Content="80" />
-                            <ComboBoxItem Content="96" />
-                            <ComboBoxItem Content="120" />
-                            <ComboBoxItem Content="160" />
-                        </ComboBox>
-                        <TextBlock Text="Height in pixels (48-200). Thumbnails scale with the height."
-                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                         <TextBlock Text="Scroll speed" FontWeight="SemiBold" Margin="0,8,0,0" />
                         <ComboBox x:Name="TickerScrollSpeedComboBox" Margin="0,4,0,4">
                             <ComboBoxItem Content="Very slow" Tag="25" />
