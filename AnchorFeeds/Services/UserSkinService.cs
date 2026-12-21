@@ -169,6 +169,12 @@ public static class UserSkinService
             .MergeOnto(SkinCatalog.ClassicSkin.Tokens);
         tokens.Validate(id);
 
+        ThemeTokens? defaultTheme = null;
+        if (manifest.DefaultTheme is { } overlay && overlay.HasAnyValue())
+        {
+            defaultTheme = ThemeCatalog.NormalizeSkinDefaultPalette(overlay, $"{id} default_theme");
+        }
+
         return new SkinDefinition
         {
             Id = id,
@@ -176,7 +182,8 @@ public static class UserSkinService
             ResourcePath = SkinCatalog.ClassicSkin.ResourcePath,
             Tokens = tokens,
             IsBuiltIn = false,
-            SourcePath = fullManifestPath
+            SourcePath = fullManifestPath,
+            DefaultTheme = defaultTheme
         };
     }
 

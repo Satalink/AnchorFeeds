@@ -11,6 +11,9 @@ public static class ThemeCatalog
     public static IReadOnlyList<string> BuiltInThemeIds { get; } =
         [Light, Dark, Charcoal, SystemDesktop];
 
+    public static IReadOnlyList<string> StandardThemeIds { get; } =
+        [Light, Dark, Charcoal, SystemDesktop];
+
     public static IReadOnlyList<string> SupportedThemeIds { get; } =
         [Light, Dark, Charcoal, SystemDesktop, Custom];
 
@@ -71,13 +74,136 @@ public static class ThemeCatalog
         windowBorder: "#FF3C4043",
         liveIndicator: "#FFF28B82");
 
+    public static ThemeTokens BroadcastStudioPalette { get; } = Create(
+        windowBackground: "#FF101214",
+        surfaceBackground: "#FF181C22",
+        elevatedBackground: "#FF1E232B",
+        textPrimary: "#FFF4F1EA",
+        textSecondary: "#FFB7BDC6",
+        border: "#FF3A414C",
+        accent: "#FFE0A03A",
+        accentText: "#FF1A1408",
+        imageBackground: "#FF14181D",
+        articleTextBackground: "#FF161A20",
+        articleTextForeground: "#FFE8E4DC",
+        selectedBackground: "#FF3D3424",
+        menuHoverBackground: "#FFE0A03A",
+        menuHoverText: "#FF1A1408",
+        captionButtonHover: "#22FFFFFF",
+        windowBorder: "#FF2A3038",
+        liveIndicator: "#FFE23B3B",
+        titleBarBackground: "#FF101214",
+        sidebarBackground: "#FF12151A",
+        textMuted: "#FF8E96A1",
+        accentHover: "#FFF0B44A",
+        accentPressed: "#FFC88828",
+        highlight: "#FF3A3120",
+        titleBarForeground: "#FFF4F1EA",
+        titleBarInactiveForeground: "#FFB7BDC6",
+        windowBorderActive: "#FFE0A03A");
+
+    public static ThemeTokens ModernGlassPalette { get; } = Create(
+        windowBackground: "#CC152033",
+        surfaceBackground: "#C41C2C44",
+        elevatedBackground: "#D4243652",
+        textPrimary: "#FFF7FBFF",
+        textSecondary: "#FFC5D4E4",
+        border: "#66D6E8F5",
+        accent: "#FF5EC8E8",
+        accentText: "#FF06202A",
+        imageBackground: "#B3182436",
+        articleTextBackground: "#C41A283C",
+        articleTextForeground: "#FFE8F1F8",
+        selectedBackground: "#445EC8E8",
+        menuHoverBackground: "#FF5EC8E8",
+        menuHoverText: "#FF06202A",
+        captionButtonHover: "#33FFFFFF",
+        windowBorder: "#88A8C4DC",
+        liveIndicator: "#FFFF6B7A",
+        titleBarBackground: "#B3182436",
+        sidebarBackground: "#B31A2740",
+        textMuted: "#FF9AADC2",
+        accentHover: "#FF7AD4EE",
+        accentPressed: "#FF3AADCD",
+        highlight: "#335EC8E8",
+        titleBarForeground: "#FFF7FBFF",
+        titleBarInactiveForeground: "#FFC5D4E4",
+        windowBorderActive: "#FF5EC8E8");
+
+    public static ThemeTokens EditorialDeskPalette { get; } = Create(
+        windowBackground: "#FFF7F1E6",
+        surfaceBackground: "#FFFBF6EE",
+        elevatedBackground: "#FFF3EADF",
+        textPrimary: "#FF1C1916",
+        textSecondary: "#FF4F5964",
+        border: "#FFC9A48A",
+        accent: "#FFC46A3A",
+        accentText: "#FFFFF8F2",
+        imageBackground: "#FFEFE6D8",
+        articleTextBackground: "#FFFBF6EE",
+        articleTextForeground: "#FF2A2622",
+        selectedBackground: "#FFF3DDD0",
+        menuHoverBackground: "#FFC46A3A",
+        menuHoverText: "#FFFFF8F2",
+        captionButtonHover: "#14000000",
+        windowBorder: "#FFD9CBBA",
+        liveIndicator: "#FFC0392B",
+        titleBarBackground: "#FFF7F1E6",
+        sidebarBackground: "#FF0E1A2B",
+        textMuted: "#FF6E7680",
+        accentHover: "#FFD47A48",
+        accentPressed: "#FFA8562C",
+        highlight: "#FFF0D8C8",
+        titleBarForeground: "#FF1C1916",
+        titleBarInactiveForeground: "#FF5C6570",
+        windowBorderActive: "#FFC46A3A");
+
     public static bool IsSupported(string? theme) =>
         !string.IsNullOrWhiteSpace(theme) &&
-        SupportedThemeIds.Contains(theme.Trim(), StringComparer.OrdinalIgnoreCase);
+        (SupportedThemeIds.Contains(theme.Trim(), StringComparer.OrdinalIgnoreCase) ||
+         IsSkinDefaultTheme(theme));
 
     public static bool IsBuiltIn(string? theme) =>
         !string.IsNullOrWhiteSpace(theme) &&
         BuiltInThemeIds.Contains(theme.Trim(), StringComparer.OrdinalIgnoreCase);
+
+    public static bool IsStandard(string? theme) =>
+        !string.IsNullOrWhiteSpace(theme) &&
+        StandardThemeIds.Contains(theme.Trim(), StringComparer.OrdinalIgnoreCase);
+
+    public static bool IsSkinDefaultTheme(string? theme)
+    {
+        if (string.IsNullOrWhiteSpace(theme) || IsBuiltIn(theme) ||
+            theme.Trim().Equals(Custom, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var normalized = theme.Trim();
+        return SkinCatalog.Registered.Any(skin =>
+            skin.DefaultTheme is not null &&
+            skin.Id.Equals(normalized, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static ThemeTokens? GetSkinDefaultPalette(string? theme)
+    {
+        if (string.IsNullOrWhiteSpace(theme))
+        {
+            return null;
+        }
+
+        var match = SkinCatalog.Registered.FirstOrDefault(skin =>
+            skin.DefaultTheme is not null &&
+            skin.Id.Equals(theme.Trim(), StringComparison.OrdinalIgnoreCase));
+        return match?.DefaultTheme?.Clone();
+    }
+
+    public static ThemeTokens NormalizeSkinDefaultPalette(ThemeTokens overlay, string context)
+    {
+        var merged = LightPalette.MergeOverlay(overlay);
+        merged.Validate(context);
+        return merged;
+    }
 
     public static ThemeTokens GetBuiltInPalette(string theme)
     {
@@ -103,7 +229,8 @@ public static class ThemeCatalog
     {
         if (string.IsNullOrWhiteSpace(theme))
         {
-            throw new InvalidDataException("appearance_theme must be 'light', 'dark', 'charcoal', 'system_desktop', or 'custom'.");
+            throw new InvalidDataException(
+                "appearance_theme must be 'light', 'dark', 'charcoal', 'system_desktop', 'custom', or a skin default theme id.");
         }
 
         var normalized = theme.Trim();
@@ -124,6 +251,12 @@ public static class ThemeCatalog
             var merged = LightPalette.MergeOverlay(customTheme);
             merged.Validate("custom_theme");
             return merged;
+        }
+
+        if (GetSkinDefaultPalette(normalized) is { } skinPalette)
+        {
+            skinPalette.Validate(normalized);
+            return skinPalette;
         }
 
         var builtIn = GetBuiltInPalette(normalized);

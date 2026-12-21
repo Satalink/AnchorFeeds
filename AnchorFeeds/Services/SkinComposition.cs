@@ -17,9 +17,12 @@ public static class SkinComposition
         skin.Validate("skin");
 
         var sidebarStyle = skin.SidebarStyle.Trim().ToLowerInvariant();
+        var playerBarStyle = skin.PlayerBarStyle.Trim().ToLowerInvariant();
+        var useAccentPrimary = sidebarStyle is "contrast" or "floating" ||
+                               playerBarStyle is "broadcast" or "glass" or "editorial";
         var sidebarBackground = sidebarStyle switch
         {
-            "floating" => theme.ElevatedBackground,
+            "floating" => theme.SidebarBackground,
             "contrast" => ContrastSidebar(theme).Background,
             _ => theme.SidebarBackground
         };
@@ -48,14 +51,28 @@ public static class SkinComposition
         }
         else
         {
-            sidebarForeground = theme.TextPrimary;
-            sidebarMuted = theme.TextSecondary;
+            var sidebarColor = ColorMath.Parse(sidebarBackground);
+            var preferredForeground = ColorMath.Parse(theme.TextPrimary);
+            sidebarForeground = ColorMath.ContrastRatio(preferredForeground, sidebarColor) >= MinimumSidebarContrast
+                ? theme.TextPrimary
+                : ColorMath.ToHex(ColorMath.EnsureContrast(
+                    ColorMath.IsLight(sidebarColor)
+                        ? new ColorMath.Rgba(255, 16, 18, 22)
+                        : new ColorMath.Rgba(255, 248, 249, 250),
+                    sidebarColor,
+                    MinimumSidebarContrast));
+            sidebarMuted = ColorMath.ToHex(ColorMath.EnsureContrast(
+                ColorMath.ContrastRatio(ColorMath.Parse(theme.TextSecondary), sidebarColor) >= 3.0
+                    ? ColorMath.Parse(theme.TextSecondary)
+                    : ColorMath.Mix(ColorMath.Parse(sidebarForeground), sidebarColor, 0.32),
+                sidebarColor,
+                3.0));
             sidebarBorder = theme.Border;
             sidebarHover = theme.Highlight;
-            navBackground = theme.ElevatedBackground;
-            navForeground = theme.TextPrimary;
-            primaryBackground = theme.ElevatedBackground;
-            primaryForeground = theme.TextPrimary;
+            navBackground = sidebarStyle == "floating" ? "#00000000" : theme.ElevatedBackground;
+            navForeground = sidebarForeground;
+            primaryBackground = useAccentPrimary ? theme.Accent : theme.ElevatedBackground;
+            primaryForeground = useAccentPrimary ? theme.AccentText : theme.TextPrimary;
         }
 
         var result = new SkinCompositionResult
@@ -88,24 +105,32 @@ public static class SkinComposition
     private static ContrastSidebarColors ContrastSidebar(ThemeTokens theme)
     {
         var window = ColorMath.Parse(theme.WindowBackground);
+        var surface = ColorMath.Parse(theme.SurfaceBackground);
+        var sidebar = ColorMath.Parse(theme.SidebarBackground);
         var text = ColorMath.Parse(theme.TextPrimary);
         var accent = ColorMath.Parse(theme.Accent);
         var black = new ColorMath.Rgba(255, 0, 0, 0);
         var white = new ColorMath.Rgba(255, 248, 249, 250);
 
         ColorMath.Rgba background;
-        ColorMath.Rgba foreground;
-        if (ColorMath.IsLight(window))
+        var paletteSidebarDiffers = ColorMath.ContrastRatio(sidebar, surface) >= 3.0 ||
+                                    ColorMath.ContrastRatio(sidebar, window) >= 3.0;
+        if (paletteSidebarDiffers)
+        {
+            background = sidebar;
+        }
+        else if (ColorMath.IsLight(window))
         {
             background = ColorMath.Mix(ColorMath.Mix(text, accent, 0.16), black, 0.18);
-            foreground = ColorMath.EnsureContrast(white, background, 7);
         }
         else
         {
             background = ColorMath.Mix(ColorMath.Mix(window, black, 0.46), accent, 0.08);
-            foreground = ColorMath.EnsureContrast(text, background, MinimumSidebarContrast);
         }
 
+        var foreground = ColorMath.IsLight(background)
+            ? ColorMath.EnsureContrast(text, background, MinimumSidebarContrast)
+            : ColorMath.EnsureContrast(white, background, 7);
         var muted = ColorMath.EnsureContrast(ColorMath.Mix(foreground, background, 0.32), background, 3.0);
         var border = ColorMath.Mix(background, accent, 0.42);
         var hover = ColorMath.Mix(background, foreground, 0.14);

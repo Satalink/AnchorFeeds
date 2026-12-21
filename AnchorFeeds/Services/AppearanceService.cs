@@ -14,8 +14,10 @@ public static class AppearanceService
 
     public static void Apply(string theme, string skin, ThemeTokens? customTheme = null)
     {
-        ThemeService.Apply(theme, customTheme);
-        SkinService.Apply(skin);
+        var resolvedSkin = SkinCatalog.ResolveOrDefault(skin).Id;
+        var resolvedTheme = ThemePicker.FallbackThemeForSkin(theme, resolvedSkin);
+        ThemeService.Apply(resolvedTheme, customTheme, resolvedSkin);
+        SkinService.Apply(resolvedSkin);
         AppearanceChanged?.Invoke(null, EventArgs.Empty);
         if (System.Windows.Application.Current is { } application)
         {

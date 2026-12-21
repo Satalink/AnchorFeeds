@@ -458,12 +458,13 @@
                                                         Click="StarArticleButton_Click" />
                                                 <Button Content="✓" Tag="{Binding}" FontFamily="Segoe UI Symbol"
                                                         Padding="5,0" BorderThickness="0" Background="Transparent"
-                                                        Foreground="White" FontSize="17"
+                                                        Foreground="{DynamicResource TextSecondaryBrush}" FontSize="17"
                                                         Click="MarkButton_Click">
                                                     <Button.Style>
                                                         <Style TargetType="Button">
                                                             <Setter Property="ToolTip" Value="Mark article as read" />
                                                             <Setter Property="AutomationProperties.Name" Value="Mark article as read" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsPlayed}" Value="True">
                                                                     <Setter Property="Foreground" Value="LimeGreen" />
@@ -640,7 +641,7 @@
                                     ToolTip="Toggle article star" AutomationProperties.Name="Toggle article star"
                                     Click="StarCurrentButton_Click" />
                             <Button x:Name="MarkCurrentReadButton" Content="✓" FontFamily="Segoe UI Symbol" Padding="5,0"
-                                    FontSize="20" Foreground="White" ToolTip="Mark article as read"
+                                    FontSize="20" Foreground="{DynamicResource TextSecondaryBrush}" ToolTip="Mark article as read"
                                     AutomationProperties.Name="Mark article as read"
                                     Click="MarkCurrentReadButton_Click" />
                             <ToggleButton x:Name="ShowArticleTextToggle" Margin="4,0,0,0" Padding="6,0"
@@ -881,7 +882,7 @@
 
         <Border x:Name="BottomPlayerHost" Grid.Row="2" Visibility="Collapsed"
                 Background="{DynamicResource SurfaceBackgroundBrush}"
-                BorderBrush="{DynamicResource BorderBrush}"
+                BorderBrush="{DynamicResource AccentBrush}"
                 BorderThickness="0,1,0,0"
                 Padding="18,8,18,6" />
 

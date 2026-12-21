@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using AnchorFeeds.Services;
 using YamlDotNet.Serialization;
 
 namespace AnchorFeeds.Models;
@@ -222,9 +223,11 @@ public sealed class AppSettings
             throw new InvalidDataException("application_language must be 'system' or a supported language code.");
         }
 
-        if (string.IsNullOrWhiteSpace(AppearanceTheme) || !ThemeCatalog.IsSupported(AppearanceTheme))
+        AppearanceSkin = SkinCatalog.Normalize(AppearanceSkin);
+        if (string.IsNullOrWhiteSpace(AppearanceTheme) || !IsSupportedAppearanceTheme(AppearanceTheme))
         {
-            throw new InvalidDataException("appearance_theme must be 'light', 'dark', 'charcoal', 'system_desktop', or 'custom'.");
+            throw new InvalidDataException(
+                "appearance_theme must be 'light', 'dark', 'charcoal', 'system_desktop', 'custom', or a skin default theme id.");
         }
 
         AppearanceTheme = AppearanceTheme.Trim().ToLowerInvariant();
@@ -243,10 +246,15 @@ public sealed class AppSettings
             ThemeCatalog.LightPalette.MergeOverlay(CustomTheme).Validate("custom_theme");
         }
 
-        AppearanceSkin = SkinCatalog.Normalize(AppearanceSkin);
         if (!System.Text.RegularExpressions.Regex.IsMatch(AppearanceSkin, "^[a-z0-9][a-z0-9._-]{0,63}$"))
         {
             AppearanceSkin = SkinCatalog.DefaultSkin;
+        }
+
+        if (ThemeCatalog.IsSkinDefaultTheme(AppearanceTheme) &&
+            !AppearanceTheme.Equals(AppearanceSkin, StringComparison.OrdinalIgnoreCase))
+        {
+            AppearanceTheme = ThemePicker.FallbackThemeForSkin(AppearanceTheme, AppearanceSkin);
         }
 
         if (BackgroundTaskThrottling is not (ThrottleNever or ThrottleWhenVisible or ThrottleAlways))
@@ -443,6 +451,20 @@ public sealed class AppSettings
         {
             throw new InvalidDataException($"{name} duration is too large.", ex);
         }
+    }
+
+    private static bool IsSupportedAppearanceTheme(string theme)
+    {
+        var normalized = theme.Trim();
+        if (ThemeCatalog.IsSupported(normalized))
+        {
+            return true;
+        }
+
+        return System.Text.RegularExpressions.Regex.IsMatch(
+            normalized,
+            "^[a-z0-9][a-z0-9._-]{0,63}$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     }
 
     private static void ValidateFontFamily(string? value, string settingName)

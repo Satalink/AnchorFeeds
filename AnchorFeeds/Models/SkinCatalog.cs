@@ -60,7 +60,8 @@ public static class SkinCatalog
             ShowOnAirBadge = true,
             SidebarStyle = "standard",
             ListItemStyle = "structured"
-        });
+        },
+        ThemeCatalog.BroadcastStudioPalette);
 
     public static SkinDefinition ModernGlassSkin { get; } = CreateBuiltIn(
         ModernGlass,
@@ -87,7 +88,8 @@ public static class SkinCatalog
             ShowOnAirBadge = false,
             SidebarStyle = "floating",
             ListItemStyle = "card"
-        });
+        },
+        ThemeCatalog.ModernGlassPalette);
 
     public static SkinDefinition EditorialDeskSkin { get; } = CreateBuiltIn(
         EditorialDesk,
@@ -114,7 +116,8 @@ public static class SkinCatalog
             ShowOnAirBadge = false,
             SidebarStyle = "contrast",
             ListItemStyle = "editorial"
-        });
+        },
+        ThemeCatalog.EditorialDeskPalette);
 
     public static IReadOnlyList<SkinDefinition> BuiltInSkins { get; } =
         [ClassicSkin, BroadcastStudioSkin, ModernGlassSkin, EditorialDeskSkin];
@@ -192,16 +195,35 @@ public static class SkinCatalog
         }
     }
 
-    private static SkinDefinition CreateBuiltIn(string id, string displayName, string resourcePath, SkinTokens tokens)
+    public static SkinDefinition? FindDefaultThemeSkin(string? theme)
+    {
+        if (string.IsNullOrWhiteSpace(theme))
+        {
+            return null;
+        }
+
+        return Registered.FirstOrDefault(skin =>
+            skin.HasDefaultTheme &&
+            skin.Id.Equals(theme.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static SkinDefinition CreateBuiltIn(
+        string id,
+        string displayName,
+        string resourcePath,
+        SkinTokens tokens,
+        ThemeTokens? defaultTheme = null)
     {
         tokens.Validate(id);
+        defaultTheme?.Validate(id);
         return new SkinDefinition
         {
             Id = id,
             DisplayName = displayName,
             ResourcePath = resourcePath,
             IsBuiltIn = true,
-            Tokens = tokens
+            Tokens = tokens,
+            DefaultTheme = defaultTheme?.Clone()
         };
     }
 }

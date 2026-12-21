@@ -20,6 +20,10 @@ public sealed class UserSkinManifest
     [YamlMember(Alias = "tokens")]
     [JsonPropertyName("tokens")]
     public UserSkinTokenManifest? Tokens { get; set; }
+
+    [YamlMember(Alias = "default_theme")]
+    [JsonPropertyName("default_theme")]
+    public ThemeTokens? DefaultTheme { get; set; }
 }
 
 public sealed class UserSkinTokenManifest

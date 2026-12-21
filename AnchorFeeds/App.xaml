@@ -52,7 +52,7 @@
             <Setter Property="Background" Value="{DynamicResource NavButtonBackgroundBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource NavButtonForegroundBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource SidebarBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="Padding" Value="8,5" />
             <Setter Property="Template">

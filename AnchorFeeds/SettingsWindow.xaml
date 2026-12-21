@@ -227,13 +227,10 @@
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
                         <TextBlock Text="Theme" FontWeight="SemiBold" />
                         <ComboBox x:Name="InterfaceThemeComboBox" Margin="0,4,0,8"
-                                  SelectionChanged="AppearanceComboBox_SelectionChanged">
-                            <ComboBoxItem Content="Light" Tag="light" />
-                            <ComboBoxItem Content="Dark" Tag="dark" />
-                            <ComboBoxItem Content="Charcoal" Tag="charcoal" />
-                            <ComboBoxItem Content="System Desktop Theme" Tag="system_desktop" />
-                        </ComboBox>
-                        <TextBlock Text="Theme chooses the color palette. System Desktop Theme follows the Windows light/dark app setting and uses Windows system colors. Theme and skin apply immediately."
+                                  DisplayMemberPath="DisplayName"
+                                  SelectedValuePath="Id"
+                                  SelectionChanged="AppearanceComboBox_SelectionChanged" />
+                        <TextBlock Text="Theme chooses the color palette. A skin's default theme appears only while that skin is selected. Light, Dark, Charcoal, and System Desktop Theme remain available as overrides. Theme and skin apply immediately."
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
                         <TextBlock Text="Skin" FontWeight="SemiBold" />
                         <DockPanel Margin="0,4,0,8">

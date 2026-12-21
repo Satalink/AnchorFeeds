@@ -169,20 +169,20 @@ public sealed class SkinState : INotifyPropertyChanged
                 break;
             case "glass":
                 PlayerBarCornerRadius = new CornerRadius(28);
-                PlayerBarPadding = new Thickness(12, 8, 12, 8);
+                PlayerBarPadding = new Thickness(14, 8, 14, 8);
                 PlayerBarMargin = new Thickness(4, 10, 4, 2);
                 PlayerBarBackground = ResourceBrush("ElevatedBackgroundBrush");
                 PlayerBarBorderBrush = ResourceBrush("BorderBrush");
                 PlayerBarBorderThickness = new Thickness(tokens.BorderThickness);
-                PlayerBarEffect = CreateShadow("subtle");
+                PlayerBarEffect = CreateShadow("layered");
                 break;
             case "editorial":
                 PlayerBarCornerRadius = new CornerRadius(0);
-                PlayerBarPadding = new Thickness(4, 2, 4, 2);
+                PlayerBarPadding = new Thickness(8, 4, 8, 4);
                 PlayerBarMargin = new Thickness(0);
-                PlayerBarBackground = Brushes.Transparent;
-                PlayerBarBorderBrush = Brushes.Transparent;
-                PlayerBarBorderThickness = new Thickness(0);
+                PlayerBarBackground = ResourceBrush("SurfaceBackgroundBrush");
+                PlayerBarBorderBrush = ResourceBrush("AccentBrush");
+                PlayerBarBorderThickness = new Thickness(0, 1, 0, 0);
                 PlayerBarEffect = null;
                 break;
             default:

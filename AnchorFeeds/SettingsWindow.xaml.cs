@@ -28,8 +28,10 @@ public partial class SettingsWindow : Window
     private readonly string _originalTheme;
     private readonly string _originalSkin;
     private readonly ThemeTokens? _originalCustomTheme;
+    private readonly ThemePicker _themePicker;
     private bool _appearancePreviewReady;
     private bool _appearanceSaved;
+    private bool _updatingAppearancePickers;
 
     public Func<string>? RebuildLibrary { get; init; }
 
@@ -81,6 +83,11 @@ public partial class SettingsWindow : Window
         _originalTheme = settings.AppearanceTheme;
         _originalSkin = settings.AppearanceSkin;
         _originalCustomTheme = settings.CustomTheme?.Clone();
+        UserSkinService.RefreshCatalog(settings.PortableMode);
+        _themePicker = new ThemePicker(
+            settings.AppearanceTheme,
+            settings.AppearanceSkin,
+            settings.AppearanceTheme.Equals(ThemeCatalog.Custom, StringComparison.OrdinalIgnoreCase));
         _feedCategoryPreferencesService = feedCategoryPreferencesService;
         foreach (var group in settings.FeedGroups)
         {
@@ -94,19 +101,8 @@ public partial class SettingsWindow : Window
             .First(item => string.Equals((string)item.Tag, settings.ApplicationLanguage, StringComparison.OrdinalIgnoreCase));
         AiPromptInstructionTextBox.Text = settings.AiPromptInstruction;
         AiChatEnabledCheckBox.IsChecked = settings.AiChatEnabled;
-        if (settings.AppearanceTheme.Equals(ThemeCatalog.Custom, StringComparison.OrdinalIgnoreCase) &&
-            InterfaceThemeComboBox.Items.Cast<ComboBoxItem>().All(item =>
-                !string.Equals((string)item.Tag, ThemeCatalog.Custom, StringComparison.OrdinalIgnoreCase)))
-        {
-            InterfaceThemeComboBox.Items.Add(new ComboBoxItem { Content = "Custom", Tag = ThemeCatalog.Custom });
-        }
-
-        InterfaceThemeComboBox.SelectedItem = InterfaceThemeComboBox.Items
-            .Cast<ComboBoxItem>()
-            .FirstOrDefault(item => string.Equals((string)item.Tag, settings.AppearanceTheme, StringComparison.OrdinalIgnoreCase))
-            ?? InterfaceThemeComboBox.Items[0];
-        UserSkinService.RefreshCatalog(settings.PortableMode);
         PopulateSkinComboBox(settings.AppearanceSkin);
+        PopulateThemeComboBox(_themePicker.CurrentTheme);
         _appearancePreviewReady = true;
         BackgroundTaskThrottlingComboBox.SelectedItem = BackgroundTaskThrottlingComboBox.Items
             .Cast<ComboBoxItem>()
@@ -571,9 +567,20 @@ public partial class SettingsWindow : Window
 
     private void AppearanceComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_appearancePreviewReady)
+        if (!_appearancePreviewReady || _updatingAppearancePickers)
         {
             return;
+        }
+
+        if (ReferenceEquals(sender, InterfaceSkinComboBox))
+        {
+            var skin = InterfaceSkinComboBox.SelectedValue as string ?? _originalSkin;
+            var theme = _themePicker.SelectSkin(skin);
+            PopulateThemeComboBox(theme);
+        }
+        else if (InterfaceThemeComboBox.SelectedValue is string selectedTheme)
+        {
+            _themePicker.SelectTheme(selectedTheme);
         }
 
         PreviewAppearance();
@@ -584,34 +591,67 @@ public partial class SettingsWindow : Window
         var selected = InterfaceSkinComboBox.SelectedValue as string ?? _settings.AppearanceSkin;
         UserSkinService.RefreshCatalog(_settings.PortableMode);
         PopulateSkinComboBox(selected);
+        var skin = InterfaceSkinComboBox.SelectedValue as string ?? selected;
+        if (!skin.Equals(_themePicker.CurrentSkin, StringComparison.OrdinalIgnoreCase))
+        {
+            PopulateThemeComboBox(_themePicker.SelectSkin(skin));
+        }
+        else
+        {
+            PopulateThemeComboBox(_themePicker.CurrentTheme);
+        }
+
         PreviewAppearance();
     }
 
     private void PopulateSkinComboBox(string? selectedSkin)
     {
-        var skins = SkinCatalog.Registered
-            .Select(skin => new SkinPickerItem(
-                skin.Id,
-                skin.DisplayName,
-                skin.IsBuiltIn ? "Included" : "User skins"))
-            .ToList();
-        var view = new System.Windows.Data.ListCollectionView(skins);
-        view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(SkinPickerItem.Group)));
-        InterfaceSkinComboBox.ItemsSource = view;
-        var normalized = SkinCatalog.Normalize(selectedSkin);
-        InterfaceSkinComboBox.SelectedValue = skins.Any(skin => skin.Id.Equals(normalized, StringComparison.OrdinalIgnoreCase))
-            ? normalized
-            : SkinCatalog.DefaultSkin;
-        SkinHelpText.Text = _settings.PortableMode
-            ? "Included skins are Classic, Broadcast Studio, Modern Glass, and Editorial Desk. User skins load from the skins folder beside AnchorFeeds. See skins/README.md."
-            : "Included skins are Classic, Broadcast Studio, Modern Glass, and Editorial Desk. Installed mode loads user skins from %LOCALAPPDATA%\\anchorfeeds\\skins. See skins/README.md.";
+        _updatingAppearancePickers = true;
+        try
+        {
+            var skins = SkinCatalog.Registered
+                .Select(skin => new SkinPickerItem(
+                    skin.Id,
+                    skin.DisplayName,
+                    skin.IsBuiltIn ? "Included" : "User skins"))
+                .ToList();
+            var view = new System.Windows.Data.ListCollectionView(skins);
+            view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(SkinPickerItem.Group)));
+            InterfaceSkinComboBox.ItemsSource = view;
+            var normalized = SkinCatalog.Normalize(selectedSkin);
+            InterfaceSkinComboBox.SelectedValue = skins.Any(skin => skin.Id.Equals(normalized, StringComparison.OrdinalIgnoreCase))
+                ? normalized
+                : SkinCatalog.DefaultSkin;
+            SkinHelpText.Text = _settings.PortableMode
+                ? "Included skins are Classic, Broadcast Studio, Modern Glass, and Editorial Desk. User skins load from the skins folder beside AnchorFeeds. See skins/README.md."
+                : "Included skins are Classic, Broadcast Studio, Modern Glass, and Editorial Desk. Installed mode loads user skins from %LOCALAPPDATA%\\anchorfeeds\\skins. See skins/README.md.";
+        }
+        finally
+        {
+            _updatingAppearancePickers = false;
+        }
+    }
+
+    private void PopulateThemeComboBox(string? selectedTheme)
+    {
+        _updatingAppearancePickers = true;
+        try
+        {
+            var choices = _themePicker.GetChoices();
+            InterfaceThemeComboBox.ItemsSource = choices;
+            var match = choices.FirstOrDefault(choice =>
+                choice.Id.Equals(selectedTheme, StringComparison.OrdinalIgnoreCase));
+            InterfaceThemeComboBox.SelectedValue = match?.Id ?? choices[0].Id;
+        }
+        finally
+        {
+            _updatingAppearancePickers = false;
+        }
     }
 
     private void PreviewAppearance()
     {
-        var theme = InterfaceThemeComboBox.SelectedItem is ComboBoxItem { Tag: string selectedTheme }
-            ? selectedTheme
-            : _originalTheme;
+        var theme = InterfaceThemeComboBox.SelectedValue as string ?? _themePicker.CurrentTheme;
         var skin = InterfaceSkinComboBox.SelectedValue as string ?? _originalSkin;
         AppearanceService.Apply(theme, skin, _settings.CustomTheme);
     }
@@ -766,9 +806,8 @@ public partial class SettingsWindow : Window
                 ApplicationLanguage = ApplicationLanguageComboBox.SelectedItem is ComboBoxItem { Tag: string language }
                     ? language
                     : throw new InvalidDataException("Select an application language."),
-                AppearanceTheme = InterfaceThemeComboBox.SelectedItem is ComboBoxItem { Tag: string theme }
-                    ? theme
-                    : throw new InvalidDataException("Select an interface theme."),
+                AppearanceTheme = InterfaceThemeComboBox.SelectedValue as string
+                    ?? throw new InvalidDataException("Select an interface theme."),
                 AppearanceSkin = InterfaceSkinComboBox.SelectedValue as string
                     ?? throw new InvalidDataException("Select an interface skin."),
                 CustomTheme = _settings.CustomTheme?.Clone(),
