@@ -25,6 +25,14 @@ public sealed class SkinTokens
     public bool ShowOnAirBadge { get; init; }
     public string SidebarStyle { get; init; } = "standard";
     public string ListItemStyle { get; init; } = "row";
+    public double WindowTintOpacity { get; init; } = 1;
+    public double PaneOpacity { get; init; } = 1;
+    public double CardOpacity { get; init; } = 1;
+    public double SelectedOpacity { get; init; } = 1;
+
+    public bool UsesGlassMaterial =>
+        BackdropCapability.Equals("acrylic", StringComparison.OrdinalIgnoreCase) ||
+        BackdropCapability.Equals("mica", StringComparison.OrdinalIgnoreCase);
 
     public static IReadOnlyList<string> SupportedElevations { get; } = ["none", "subtle", "layered"];
     public static IReadOnlyList<string> SupportedPlayerBarStyles { get; } = ["classic", "broadcast", "glass", "editorial"];
@@ -72,6 +80,11 @@ public sealed class SkinTokens
         {
             throw new InvalidDataException($"{context} list_item_style must be 'row', 'structured', 'card', or 'editorial'.");
         }
+
+        ValidateRange(WindowTintOpacity, 0.12, 1, context, "window_tint_opacity");
+        ValidateRange(PaneOpacity, 0.35, 1, context, "pane_opacity");
+        ValidateRange(CardOpacity, 0.45, 1, context, "card_opacity");
+        ValidateRange(SelectedOpacity, 0.60, 1, context, "selected_opacity");
     }
 
     private static void ValidateFontFamily(string? value, string context, string tokenName)
@@ -128,6 +141,10 @@ public sealed class SkinTokenOverrides
     public bool? ShowOnAirBadge { get; set; }
     public string? SidebarStyle { get; set; }
     public string? ListItemStyle { get; set; }
+    public double? WindowTintOpacity { get; set; }
+    public double? PaneOpacity { get; set; }
+    public double? CardOpacity { get; set; }
+    public double? SelectedOpacity { get; set; }
 
     public SkinTokens MergeOnto(SkinTokens baseline) => new()
     {
@@ -149,7 +166,11 @@ public sealed class SkinTokenOverrides
         PlayerTitleFontSize = PlayerTitleFontSize ?? baseline.PlayerTitleFontSize,
         ShowOnAirBadge = ShowOnAirBadge ?? baseline.ShowOnAirBadge,
         SidebarStyle = FirstNonEmpty(SidebarStyle, baseline.SidebarStyle),
-        ListItemStyle = FirstNonEmpty(ListItemStyle, baseline.ListItemStyle)
+        ListItemStyle = FirstNonEmpty(ListItemStyle, baseline.ListItemStyle),
+        WindowTintOpacity = WindowTintOpacity ?? baseline.WindowTintOpacity,
+        PaneOpacity = PaneOpacity ?? baseline.PaneOpacity,
+        CardOpacity = CardOpacity ?? baseline.CardOpacity,
+        SelectedOpacity = SelectedOpacity ?? baseline.SelectedOpacity
     };
 
     private static string FirstNonEmpty(string? value, string fallback) =>

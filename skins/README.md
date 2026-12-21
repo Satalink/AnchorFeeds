@@ -111,6 +111,10 @@ Rules:
 | `show_on_air_badge` | Title-bar **ON AIR** badge while audio plays | `false` | `true` or `false` |
 | `sidebar_style` | Navigation pane treatment | `standard` | `standard`, `contrast`, `floating` |
 | `list_item_style` | Feed Library item shape | `row` | `row`, `structured`, `card`, `editorial` |
+| `window_tint_opacity` | Glass window tint strength | `1` | `0.12`–`1` |
+| `pane_opacity` | Glass sidebar / library / reader pane frost | `1` | `0.35`–`1` |
+| `card_opacity` | Glass card and player-bar frost | `1` | `0.45`–`1` |
+| `selected_opacity` | Glass selected / hovered card frost | `1` | `0.60`–`1` |
 
 `backdrop_capability` is accepted as an alias of `backdrop_mode`.
 
@@ -121,7 +125,9 @@ Player bar styles:
 - `glass` uses a pill-shaped playback bar with rounded controls.
 - `editorial` moves a slim **News Anchor** strip to the bottom of the window.
 
-`backdrop_mode: mica` or `acrylic` asks Windows 11 for a real DWM system backdrop (`DwmSetWindowAttribute` / `WindowBackdropType`). On Windows 10, or when DWM rejects the request, AnchorFeeds keeps the same layout and uses a translucent or solid theme surface instead of failing.
+`backdrop_mode: mica` or `acrylic` asks Windows 11 for a real DWM system backdrop (`DwmSetWindowAttribute` / `WindowBackdropType`). Modern Glass uses `acrylic` (`DWMSBT_TRANSIENTWINDOW` / `3` on Windows 11 22621+). On Windows 10, or when DWM rejects the request, AnchorFeeds keeps the same layout and uses a translucent theme surface instead of failing.
+
+When `backdrop_mode` is `acrylic` or `mica`, the skin applies glass material: theme colors stay in the Theme, and the skin multiplies those colors by the opacity tokens above. Omitted glass opacities use Modern Glass defaults (`0.18` window tint, `0.48` panes, `0.62` cards, `0.78` selected cards). Non-glass skins ignore the opacity tokens and stay fully opaque.
 
 `sidebar_style: contrast` uses the Theme `sidebar_background` when that color already contrasts with the reading surface, as Editorial Desk does with its ink-navy sidebar. Otherwise it derives a high-contrast navigation pane from the active Theme so Light, Dark, Charcoal, and System Desktop stay legible.
 
@@ -145,21 +151,21 @@ A skin may include an optional `default_theme` block with the same color tokens 
 | `article_text_background` / `article_text_foreground` | Article body text |
 | `menu_hover_background` / `menu_hover_text` | Menus and combo-box highlight |
 
-Every value must be a hex color such as `#FF2563A6` or `#CC152033`. While the skin is selected, **Settings → Interface → Theme** lists the skin `display_name` as that default palette. Switching to another skin removes the previous default from the list.
+Every value must be a hex color such as `#FF2563A6`. Prefer opaque theme colors; glass skins apply translucency themselves. While the skin is selected, **Settings → Interface → Theme** lists the skin `display_name` as that default palette. Switching to another skin removes the previous default from the list.
 
 `show_on_air_badge: true` shows a subtle **ON AIR** badge in the title bar only while article audio is playing.
 
 ## How skins compose with themes
 
 1. The **Theme** supplies semantic colors: window, title bar, sidebar, surfaces, text, accent, borders, live indicator, and close-button hover.
-2. The **Skin** supplies structure: fonts, radii, spacing, borders, title bar height, elevation, player bar style, backdrop mode, sidebar treatment, list item shape, and the optional ON AIR badge.
+2. The **Skin** supplies structure: fonts, radii, spacing, borders, title bar height, elevation, player bar style, backdrop mode, sidebar treatment, list item shape, glass opacity, and the optional ON AIR badge.
 3. Selecting a skin in Settings auto-selects that skin's default theme when one is defined. You can then override the colors with Light, Dark, Charcoal, or System Desktop. Saving keeps the exact Skin + Theme pair.
-4. AnchorFeeds applies the theme brushes first, then the skin tokens.
+4. AnchorFeeds applies the theme brushes first, then the skin tokens. Glass skins then frost those theme colors; they do not replace the palette.
 
 Included default palettes:
 
-- **Broadcast Studio:** deep charcoal surfaces, amber accent, broadcast-red **ON AIR** highlight, off-white text.
-- **Modern Glass:** cool slate-blue translucent surfaces, cyan accent, luminous borders, bright text.
+- **Broadcast Studio:** deep charcoal-obsidian surfaces, elevated dark-slate cards, amber accent, broadcast-red **ON AIR** highlight, off-white text.
+- **Modern Glass:** airy slate-blue / mist colors with cyan accents. The skin frosts those colors so Light, Dark, Charcoal, System Desktop, or a custom theme still read as tinted glass.
 - **Editorial Desk:** ink-navy sidebar, warm newsprint reading surface, copper accent and dividers.
 
 ## Create, test, and share a skin

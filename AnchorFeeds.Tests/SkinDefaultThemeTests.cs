@@ -33,9 +33,11 @@ public sealed class SkinDefaultThemeTests : IDisposable
         AssertPalette(SkinCatalog.EditorialDeskSkin, ThemeCatalog.EditorialDeskPalette, "#FFC46A3A", "#FFC0392B");
 
         Assert.Equal("#FF0E1A2B", ThemeCatalog.EditorialDeskPalette.SidebarBackground);
-        Assert.Equal("#FFF7F1E6", ThemeCatalog.EditorialDeskPalette.WindowBackground);
-        Assert.Equal("#FF101214", ThemeCatalog.BroadcastStudioPalette.WindowBackground);
-        Assert.StartsWith("#CC", ThemeCatalog.ModernGlassPalette.WindowBackground, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("#FFF6EFE3", ThemeCatalog.EditorialDeskPalette.WindowBackground);
+        Assert.Equal("#FFE0A03A", ThemeCatalog.BroadcastStudioPalette.Accent);
+        Assert.Equal("#FF4A6274", ThemeCatalog.ModernGlassPalette.WindowBackground);
+        Assert.Equal("#FF0B0C0E", ThemeCatalog.BroadcastStudioPalette.WindowBackground);
+        Assert.Equal("#FFF6EFE3", ThemeCatalog.EditorialDeskPalette.WindowBackground);
 
         foreach (var skin in new[] { SkinCatalog.BroadcastStudioSkin, SkinCatalog.ModernGlassSkin, SkinCatalog.EditorialDeskSkin })
         {

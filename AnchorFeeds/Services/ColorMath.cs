@@ -92,4 +92,13 @@ public static class ColorMath
     }
 
     public static bool IsLight(Rgba color) => RelativeLuminance(color) >= 0.45;
+
+    public static Rgba WithOpacity(Rgba color, double opacity)
+    {
+        var alpha = (byte)Math.Round(Math.Clamp(opacity, 0, 1) * 255);
+        return color with { A = alpha };
+    }
+
+    public static string WithOpacity(string hex, double opacity) =>
+        ToHex(WithOpacity(Parse(hex), opacity));
 }

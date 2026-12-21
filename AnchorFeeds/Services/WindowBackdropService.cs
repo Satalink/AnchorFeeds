@@ -10,7 +10,11 @@ namespace AnchorFeeds.Services;
 public static class WindowBackdropService
 {
     private const int DwmwaUseImmersiveDarkMode = 20;
+    private const int DwmwaWindowCornerPreference = 33;
+    private const int DwmwaBorderColor = 34;
     private const int DwmwaSystemBackdropType = 38;
+    private const int DwmwcpRound = 2;
+    private const int DwmwcpDoNotRound = 1;
 
     public static string LastEffectiveMode { get; private set; } = "none";
 
@@ -45,7 +49,14 @@ public static class WindowBackdropService
 
         LastEffectiveMode = effective;
         SkinState.Current.SetEffectiveBackdrop(effective);
+        if (GlassMaterial.UsesGlass(SkinService.CurrentDefinition.Tokens))
+        {
+            SkinService.RefreshMaterial();
+        }
+
         ApplyWindowSurface(window, effective);
+        ApplyDwmChrome(hwnd, effective);
+        Controls.FramelessWindow.ApplyChromeMetrics(window);
         return effective;
     }
 
@@ -73,6 +84,7 @@ public static class WindowBackdropService
             }
 
             window.Background = Brushes.Transparent;
+            window.SetValue(System.Windows.Shell.WindowChrome.GlassFrameThicknessProperty, new Thickness(-1));
             return true;
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or InvalidOperationException)
@@ -95,6 +107,11 @@ public static class WindowBackdropService
             {
                 target.BackgroundColor = brush.Color;
             }
+
+            if (HwndSource.FromHwnd(hwnd)?.RootVisual is Window resetWindow)
+            {
+                resetWindow.SetValue(System.Windows.Shell.WindowChrome.GlassFrameThicknessProperty, new Thickness(0));
+            }
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
@@ -109,7 +126,7 @@ public static class WindowBackdropService
             window.Background = Brushes.Transparent;
             if (window.Content is Border chrome)
             {
-                chrome.Background = Brushes.Transparent;
+                chrome.SetResourceReference(Border.BackgroundProperty, "WindowBackgroundBrush");
             }
 
             return;
@@ -122,14 +139,37 @@ public static class WindowBackdropService
         }
     }
 
+    private static void ApplyDwmChrome(IntPtr hwnd, string effective)
+    {
+        try
+        {
+            var round = SkinService.CurrentDefinition.Tokens.WindowCornerRadius > 0 ? DwmwcpRound : DwmwcpDoNotRound;
+            _ = DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref round, sizeof(int));
+
+            if (Application.Current?.Resources["WindowBorderBrush"] is SolidColorBrush border)
+            {
+                var color = border.Color;
+                var colorRef = color.R | (color.G << 8) | (color.B << 16);
+                _ = DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref colorRef, sizeof(int));
+            }
+
+            if (WindowBackdropPolicy.UsesSystemBackdrop(effective) &&
+                HwndSource.FromHwnd(hwnd)?.RootVisual is Window window &&
+                System.Windows.Shell.WindowChrome.GetWindowChrome(window) is { } chrome)
+            {
+                chrome.GlassFrameThickness = new Thickness(-1);
+            }
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or InvalidOperationException)
+        {
+            // Hosts without dwmapi keep the themed chrome.
+        }
+    }
+
     private static bool IsDarkTheme()
     {
-        if (Application.Current?.Resources["WindowBackgroundBrush"] is SolidColorBrush brush)
-        {
-            return ColorMath.RelativeLuminance(new ColorMath.Rgba(brush.Color.A, brush.Color.R, brush.Color.G, brush.Color.B)) < 0.45;
-        }
-
-        return false;
+        var window = ColorMath.Parse(ThemeService.CurrentPalette.WindowBackground);
+        return ColorMath.RelativeLuminance(window) < 0.45;
     }
 
     [DllImport("dwmapi.dll")]

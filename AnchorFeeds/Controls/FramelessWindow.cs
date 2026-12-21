@@ -80,11 +80,15 @@ public static class FramelessWindow
             ? new Thickness(6)
             : new Thickness(0);
 
+        var glassFrame = WindowBackdropPolicy.UsesSystemBackdrop(WindowBackdropService.LastEffectiveMode)
+            ? new Thickness(-1)
+            : new Thickness(0);
+
         ShellChrome.SetWindowChrome(window, new ShellChrome
         {
             CaptionHeight = captionHeight,
             ResizeBorderThickness = resize,
-            GlassFrameThickness = new Thickness(0),
+            GlassFrameThickness = glassFrame,
             CornerRadius = Application.Current?.Resources["WindowCornerRadius"] as CornerRadius? ?? new CornerRadius(0),
             UseAeroCaptionButtons = false,
             NonClientFrameEdges = NonClientFrameEdges.None

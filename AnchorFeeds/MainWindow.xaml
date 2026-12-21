@@ -34,7 +34,7 @@
             Background="{DynamicResource WindowBackgroundBrush}">
     <DockPanel>
         <controls:WindowChrome x:Name="TitleBarChrome" DockPanel.Dock="Top" />
-    <Grid Margin="{DynamicResource ContentMargin}">
+    <Grid Margin="{DynamicResource ContentMargin}" Background="{DynamicResource WindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="0" />
             <RowDefinition Height="*" />
@@ -190,7 +190,14 @@
                           Cursor="SizeWE" ToolTip="Drag to resize the navigation pane"
                           DragCompleted="NavigationPaneSplitter_DragCompleted" />
 
-            <DockPanel Grid.Column="2">
+            <Border Grid.Column="2"
+                    Background="{DynamicResource SurfaceBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="{DynamicResource SkinBorderThickness}"
+                    CornerRadius="{DynamicResource CardCornerRadius}"
+                    Padding="8,8,8,6"
+                    Effect="{Binding CardEffect, Source={x:Static services:SkinState.Current}}">
+            <DockPanel>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" LastChildFill="False">
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="Feed Library" FontSize="{DynamicResource HeadlineFontSize}" FontWeight="SemiBold"
@@ -294,9 +301,10 @@
                 </DockPanel>
                 <ListBox x:Name="ArticleList" SelectionChanged="ArticleList_SelectionChanged"
                          SelectionMode="Extended"
-                         Background="{Binding LibraryBackground, Source={x:Static services:SkinState.Current}}"
+                         Background="Transparent"
                          Foreground="{DynamicResource TextPrimaryBrush}"
-                         BorderBrush="{DynamicResource BorderBrush}"
+                         BorderThickness="0"
+                         BorderBrush="Transparent"
                          VirtualizingPanel.IsVirtualizing="True"
                          VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                          VirtualizingPanel.VirtualizationMode="Recycling"
@@ -307,8 +315,20 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="{x:Type ListBoxItem}">
-                            <Setter Property="Background" Value="{DynamicResource SurfaceBackgroundBrush}" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="Padding" Value="0" />
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                        <Border Background="Transparent" BorderThickness="0">
+                                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
                             <Setter Property="Margin">
                                 <Setter.Value>
                                     <MultiBinding>
@@ -321,14 +341,6 @@
                                     </MultiBinding>
                                 </Setter.Value>
                             </Setter>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsPlayed}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource ReadArticleBackgroundBrush}" />
-                                </DataTrigger>
-                                <Trigger Property="IsSelected" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource SelectedBackgroundBrush}" />
-                                </Trigger>
-                            </Style.Triggers>
                         </Style>
                     </ListBox.ItemContainerStyle>
                     <ListBox.GroupStyle>
@@ -353,12 +365,17 @@
                                     <Style TargetType="Border">
                                         <Setter Property="Background"
                                                 Value="{Binding ListItemBackground, Source={x:Static services:SkinState.Current}}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsPlayed}" Value="True">
                                                 <Setter Property="Background" Value="{DynamicResource ReadArticleBackgroundBrush}" />
                                             </DataTrigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource HighlightBrush}" />
+                                            </Trigger>
                                             <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
                                                 <Setter Property="Background" Value="{DynamicResource SelectedBackgroundBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -580,6 +597,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
             </DockPanel>
+            </Border>
 
             <GridSplitter Grid.Column="3" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                           Background="{DynamicResource BorderBrush}" ShowsPreview="False" ResizeDirection="Columns"
@@ -886,12 +904,17 @@
                 BorderThickness="0,1,0,0"
                 Padding="18,8,18,6" />
 
-        <DockPanel Grid.Row="3" Margin="0,4,0,0">
-            <ProgressBar x:Name="GenerationProgress" DockPanel.Dock="Right" Width="170" Height="12"
-                         IsIndeterminate="True" Visibility="Collapsed" Margin="4,0,0,0" />
-            <TextBlock x:Name="StatusText" Text="Ready" Foreground="{DynamicResource TextSecondaryBrush}"
-                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-        </DockPanel>
+        <Border Grid.Row="3" Margin="0,4,0,0" Padding="4,4,4,2"
+                Background="{DynamicResource WindowBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,1,0,0">
+            <DockPanel>
+                <ProgressBar x:Name="GenerationProgress" DockPanel.Dock="Right" Width="170" Height="12"
+                             IsIndeterminate="True" Visibility="Collapsed" Margin="4,0,0,0" />
+                <TextBlock x:Name="StatusText" Text="Ready" Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
     </Grid>
     </DockPanel>
     </Border>

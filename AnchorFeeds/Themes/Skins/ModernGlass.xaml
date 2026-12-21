@@ -16,8 +16,12 @@
     <Thickness x:Key="SkinBorderThickness">1</Thickness>
     <sys:String x:Key="CardElevation">subtle</sys:String>
     <sys:String x:Key="PlayerBarStyle">glass</sys:String>
-    <sys:String x:Key="BackdropCapability">mica</sys:String>
-    <sys:String x:Key="BackdropMode">mica</sys:String>
+    <sys:String x:Key="BackdropCapability">acrylic</sys:String>
+    <sys:String x:Key="BackdropMode">acrylic</sys:String>
+    <sys:Double x:Key="WindowTintOpacity">0.18</sys:Double>
+    <sys:Double x:Key="PaneOpacity">0.48</sys:Double>
+    <sys:Double x:Key="CardOpacity">0.62</sys:Double>
+    <sys:Double x:Key="SelectedOpacity">0.78</sys:Double>
     <sys:Double x:Key="TitleBarHeight">40</sys:Double>
     <sys:Double x:Key="TitleBarCaptionHeight">40</sys:Double>
     <sys:Double x:Key="TitleBarFontSize">13</sys:Double>
