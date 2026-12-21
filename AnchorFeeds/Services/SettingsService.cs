@@ -91,6 +91,9 @@ public sealed class SettingsService(string settingsPath)
     public void SaveShowArticleText(bool value) =>
         SaveSetting("show_article_text", value ? "true" : "false");
 
+    public void SaveShowAudioHistogram(bool value) =>
+        SaveSetting("show_audio_histogram", value ? "true" : "false");
+
     public void SaveShowMatchingKeywords(bool value) =>
         SaveSetting("show_matching_keywords", value ? "true" : "false");
 

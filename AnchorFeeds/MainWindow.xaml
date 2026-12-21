@@ -12,6 +12,46 @@
         Background="{DynamicResource WindowBackgroundBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}">
     <Window.Resources>
+        <Style x:Key="AudioHistogramCloseButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="CloseBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource ButtonCornerRadius}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CloseBorder" Property="Background"
+                                        Value="{DynamicResource HighlightBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="CloseBorder" Property="Background"
+                                        Value="{DynamicResource SelectedBackgroundBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="KeywordPillButtonStyle" TargetType="Button">
             <Setter Property="Padding" Value="8,3" />
             <Setter Property="FontSize" Value="11" />
@@ -902,9 +942,21 @@
                                     CornerRadius="1" Opacity="0.75"
                                     Background="{DynamicResource BorderBrush}" />
                         </Border>
-                        <controls:AudioHistogramView x:Name="AudioHistogram" Margin="0,1,0,0"
-                                                     Height="52" MinHeight="24" MaxHeight="160"
-                                                     AutomationProperties.Name="Audio histogram" />
+                        <Grid Margin="0,1,0,0">
+                            <controls:AudioHistogramView x:Name="AudioHistogram"
+                                                         Height="52" MinHeight="24" MaxHeight="160"
+                                                         AutomationProperties.Name="Audio histogram" />
+                            <Button x:Name="AudioHistogramCloseButton"
+                                    Style="{StaticResource AudioHistogramCloseButtonStyle}"
+                                    Content="×"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Margin="0,2,3,0"
+                                    Panel.ZIndex="1"
+                                    Click="AudioHistogramCloseButton_Click"
+                                    ToolTip="Hide audio histogram"
+                                    AutomationProperties.Name="Hide audio histogram" />
+                        </Grid>
                     </StackPanel>
                     </StackPanel>
                     </Border>
