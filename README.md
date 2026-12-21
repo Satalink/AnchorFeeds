@@ -30,7 +30,7 @@ AnchorFeeds is a Windows desktop app that turns RSS and Atom feeds into a person
 ### Option 1: MSI installer (easiest)
  
 1. Install the requirements above (`edge-tts` and FFmpeg).
-2. Download [`AnchorFeeds-Setup.msi`](https://github.com/Satalink/AnchorFeeds/releases/latest) from the repository root (or the latest GitHub Release) and run it. Click **Install**, then leave **Launch AnchorFeeds** checked. No .NET SDK or command line is needed.
+2. Download [`AnchorFeeds-Setup.msi`](https://github.com/Satalink/AnchorFeeds/releases/latest) from the latest GitHub Release and run it. Click **Install**, then leave **Launch AnchorFeeds** checked. No .NET SDK or command line is needed.
 3. Start **AnchorFeeds** from the Start Menu.
 
 The MSI installs per user to `%LocalAppData%\Programs\AnchorFeeds`, adds a Start Menu shortcut, and keeps your `settings.yaml` when you upgrade.
@@ -47,9 +47,11 @@ dotnet run --project .\AnchorFeeds\AnchorFeeds.csproj
 dotnet publish .\AnchorFeeds\AnchorFeeds.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 ```
 
-A Release publish also builds the MSI and copies it to the repository root as `AnchorFeeds-Setup.msi`. Add `-p:BuildInstaller=false` to skip it. The published executable needs `settings.yaml` beside it.
+A Release publish also builds the MSI and copies it to the repository root as `AnchorFeeds-Setup.msi` so the release script can upload it. The MSI is a local build artifact and is not committed. Add `-p:BuildInstaller=false` to skip it. The published executable needs `settings.yaml` beside it.
 
 In VS Code, **Ctrl+Shift+B** publishes without the MSI. **Alt+Shift+B** automatically selects a version, builds the MSI, commits the version bump, pushes, and publishes a GitHub release (requires the `gh` CLI, signed in, and access to the push remote).
+
+GitHub Releases keep the latest 10 published releases. Older published releases, including their attached MSI assets, are pruned automatically. Draft releases and git tags are left in place.
 
 Release versions use local date `YYYY.MM.DD.iteration`, for example `2026.12.20.0`. The release script starts at 0 and increments the highest iteration in the project version or local and push-remote tags for that day, up to 999. The supported years are 2002 through 2255. Tags are prefixed with `v`. Windows Installer uses a separate, automatically calculated three-part version so same-day releases upgrade correctly. Build the installer through the app's Release publish rather than building the installer project directly.
 

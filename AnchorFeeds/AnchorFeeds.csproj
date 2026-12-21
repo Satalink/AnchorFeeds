@@ -54,7 +54,7 @@
     </PropertyGroup>
   </Target>
 
-  <!-- Release publishes also produce AnchorFeeds-Setup.msi at the repository root. Pass -p:BuildInstaller=false to skip. -->
+  <!-- Release publishes also produce AnchorFeeds-Setup.msi at the repository root as a local artifact. Pass -p:BuildInstaller=false to skip. -->
   <Target Name="BuildInstaller" AfterTargets="Publish"
           Condition="'$(Configuration)' == 'Release' and '$(BuildInstaller)' != 'false'"
           DependsOnTargets="ValidateCalVer">

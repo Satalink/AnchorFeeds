@@ -4,3 +4,4 @@ AnchorFeeds.Tests/bin/
 AnchorFeeds.Tests/obj/
 Installer/bin/
 Installer/obj/
+*.msi

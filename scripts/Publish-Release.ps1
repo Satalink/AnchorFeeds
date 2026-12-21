@@ -66,7 +66,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
 $msi = Join-Path $root 'AnchorFeeds-Setup.msi'
 if (-not (Test-Path $msi)) { throw 'AnchorFeeds-Setup.msi was not produced.' }
 
-git add -- AnchorFeeds\AnchorFeeds.csproj AnchorFeeds-Setup.msi
+git add -- AnchorFeeds\AnchorFeeds.csproj
 git commit -m "Release $tag`n`nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 if ($LASTEXITCODE -ne 0) { throw 'Commit failed.' }
 git push
