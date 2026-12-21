@@ -7,7 +7,7 @@
     <AssemblyTitle>AnchorFeeds</AssemblyTitle>
     <Product>AnchorFeeds</Product>
     <Company>Satalink</Company>
-    <Version>2026.12.20.0</Version>
+    <Version>2026.12.21.0</Version>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <ApplicationIcon>Assets\AnchorFeeds.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
