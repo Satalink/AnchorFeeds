@@ -26,10 +26,11 @@ public static class ThemeService
         };
     }
 
-    public static void Apply(string theme, ThemeTokens? customTheme = null)
+    public static void Apply(string theme, ThemeTokens? customTheme = null, string? skin = null)
     {
         _customTheme = customTheme?.Clone();
-        _currentTheme = string.IsNullOrWhiteSpace(theme) ? ThemeCatalog.Light : theme.Trim();
+        var resolvedTheme = ThemePicker.FallbackThemeForSkin(theme, skin ?? SkinService.CurrentSkin);
+        _currentTheme = string.IsNullOrWhiteSpace(resolvedTheme) ? ThemeCatalog.Light : resolvedTheme.Trim();
         _systemThemeSelected = _currentTheme.Equals(ThemeCatalog.SystemDesktop, StringComparison.OrdinalIgnoreCase);
 
         ThemeTokens palette;
@@ -45,14 +46,15 @@ public static class ThemeService
         ApplyPalette(palette);
     }
 
-    public static ThemeTokens ResolvePalette(string theme, ThemeTokens? customTheme = null)
+    public static ThemeTokens ResolvePalette(string theme, ThemeTokens? customTheme = null, string? skin = null)
     {
-        if (theme.Equals(ThemeCatalog.SystemDesktop, StringComparison.OrdinalIgnoreCase))
+        var resolvedTheme = ThemePicker.FallbackThemeForSkin(theme, skin);
+        if (resolvedTheme.Equals(ThemeCatalog.SystemDesktop, StringComparison.OrdinalIgnoreCase))
         {
-            return ThemeCatalog.Resolve(theme, customTheme, GetSystemDesktopPalette());
+            return ThemeCatalog.Resolve(resolvedTheme, customTheme, GetSystemDesktopPalette());
         }
 
-        return ThemeCatalog.Resolve(theme, customTheme);
+        return ThemeCatalog.Resolve(resolvedTheme, customTheme);
     }
 
     private static void ApplyPalette(ThemeTokens palette)
@@ -71,7 +73,9 @@ public static class ThemeService
         resources["TitleBarInactiveForegroundBrush"] = Brush(palette.TitleBarInactiveForeground);
         resources["SidebarBackgroundBrush"] = Brush(palette.SidebarBackground);
         resources["SurfaceBackgroundBrush"] = Brush(palette.SurfaceBackground);
-        resources["ReadArticleBackgroundBrush"] = DarkenBrush(palette.SurfaceBackground, 0.71);
+        resources["ReadArticleBackgroundBrush"] = DarkenBrush(
+            palette.SurfaceBackground,
+            ColorMath.IsLight(ColorMath.Parse(palette.SurfaceBackground)) ? 0.93 : 0.78);
         resources["ElevatedBackgroundBrush"] = Brush(palette.ElevatedBackground);
         resources["TextPrimaryBrush"] = Brush(palette.TextPrimary);
         resources["TextSecondaryBrush"] = Brush(palette.TextSecondary);

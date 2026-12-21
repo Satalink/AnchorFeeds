@@ -92,18 +92,13 @@ public sealed class KeywordPillPanel : Panel
         var button = new Button
         {
             Content = label,
-            Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(kind switch
-            {
-                KeywordPillKind.FavoriteKeyword => "#006400",
-                KeywordPillKind.StarKeyword => "#B8860B",
-                KeywordPillKind.FavoriteCategory => "#003B80",
-                _ => throw new ArgumentOutOfRangeException(nameof(kind))
-            })),
-            Foreground = kind == KeywordPillKind.StarKeyword ? Brushes.Black : Brushes.White,
             Margin = new Thickness(3, 0, 0, 0),
             ToolTip = label
         };
         button.SetResourceReference(StyleProperty, "KeywordPillButtonStyle");
+        button.SetResourceReference(BackgroundProperty, "AccentBrush");
+        button.SetResourceReference(Control.ForegroundProperty, "AccentTextBrush");
+        _ = kind;
         return button;
     }
 

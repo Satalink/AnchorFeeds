@@ -99,6 +99,9 @@ public sealed class SkinDefinition
     public required SkinTokens Tokens { get; init; }
     public bool IsBuiltIn { get; init; }
     public string? SourcePath { get; init; }
+    public ThemeTokens? DefaultTheme { get; init; }
+
+    public bool HasDefaultTheme => DefaultTheme is not null;
 }
 
 /// <summary>

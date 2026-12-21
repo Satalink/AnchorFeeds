@@ -160,5 +160,8 @@ public sealed class IncludedSkinTests : IDisposable
         yield return ThemeCatalog.CharcoalPalette;
         yield return ThemeCatalog.Resolve(ThemeCatalog.SystemDesktop, null, ThemeCatalog.LightPalette);
         yield return ThemeCatalog.Resolve(ThemeCatalog.SystemDesktop, null, ThemeCatalog.DarkPalette);
+        yield return ThemeCatalog.BroadcastStudioPalette;
+        yield return ThemeCatalog.ModernGlassPalette;
+        yield return ThemeCatalog.EditorialDeskPalette;
     }
 }

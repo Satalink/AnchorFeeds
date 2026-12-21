@@ -14,7 +14,7 @@ AnchorFeeds is a Windows desktop app that turns RSS and Atom feeds into a person
 - **Watch the ticker.** Show scrolling unread headlines at the top or bottom of your desktop while the app is minimized or in the tray.
 - **Take it with you.** Export the visible articles as one commute MP3.
 - **Control it from the keyboard or headset.** Configurable hot keys and Windows media buttons (Play/Pause, Previous, Next).
-- **Make it yours.** Light, Dark, Charcoal and System Desktop themes, included skins (Classic, Broadcast Studio, Modern Glass, Editorial Desk) and user-created skins, custom fonts, 14 interface languages, and share buttons for X, Facebook and email.
+- **Make it yours.** Light, Dark, Charcoal and System Desktop themes, included skins (Classic, Broadcast Studio, Modern Glass, Editorial Desk) with matching default palettes, user-created skins, custom fonts, 14 interface languages, and share buttons for X, Facebook and email.
 
 ## Requirements
 
@@ -164,8 +164,8 @@ Open **Settings** with the cog. Changes are saved to the selected settings desti
 
 ### Interface
 
-- **Theme:** **Light**, **Dark**, **Charcoal**, or **System Desktop Theme** (follows the Windows light/dark preference and system colors, and refreshes when they change). Theme chooses colors only. Saved as `appearance_theme`. A future Custom palette can be stored as `custom_theme`.
-- **Skin:** Included skins are **Classic**, **Broadcast Studio**, **Modern Glass**, and **Editorial Desk**. Skin chooses layout, typography, chrome, and shape, and can be combined with any theme. **Classic** remains the default when `appearance_skin` is missing. User-created skins are loaded from the `skins` folder; see [`skins/README.md`](skins/README.md). Click **Refresh** in Settings after adding a skin. Saved as `appearance_skin`. Missing or invalid user skins fall back to Classic. Settings lists included skins separately from user skins, previews the selection immediately, and **Cancel** restores the previous skin.
+- **Theme:** **Light**, **Dark**, **Charcoal**, or **System Desktop Theme** (follows the Windows light/dark preference and system colors, and refreshes when they change). While Broadcast Studio, Modern Glass, Editorial Desk, or a user skin with `default_theme` is selected, the Theme list also shows a palette named after that skin. Saved as `appearance_theme`. A Custom palette can be stored as `custom_theme`.
+- **Skin:** Included skins are **Classic**, **Broadcast Studio**, **Modern Glass**, and **Editorial Desk**. Skin chooses layout, typography, chrome, and shape. Selecting a skin with a default theme auto-selects that palette; you can still override it with Light, Dark, Charcoal, or System Desktop. **Classic** remains the default when `appearance_skin` is missing. User-created skins are loaded from the `skins` folder; see [`skins/README.md`](skins/README.md). Click **Refresh** in Settings after adding a skin. Saved as `appearance_skin`. Missing or invalid user skins fall back to Classic. Settings lists included skins separately from user skins, previews the selection immediately, and **Cancel** restores the previous Skin + Theme.
 - **Background task throttling:** choose unthrottled (default), throttle while the main window or ticker is visible, or always throttle. Throttling limits concurrent article audio generation to one and lowers the priority of feed parsing, Windows speech, and encoding; feed downloads can still overlap. Already-running audio generation finishes when throttling is enabled. Saved as `background_task_throttling`.
 - **Fonts:** family and size for the Title List and Article Text, applied immediately.
 - **Hot keys:** see [Hot keys](#hot-keys).

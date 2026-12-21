@@ -4745,7 +4745,8 @@ public partial class MainWindow : Window
         MarkCurrentReadButton.Content = "✓";
         MarkCurrentReadButton.Foreground = _currentArticle.IsPlayed
             ? System.Windows.Media.Brushes.LimeGreen
-            : System.Windows.Media.Brushes.White;
+            : (TryFindResource("TextSecondaryBrush") as System.Windows.Media.Brush
+               ?? System.Windows.Media.Brushes.Gray);
         var markArticleText = _currentArticle.IsPlayed ? "Mark article as unread" : "Mark article as read";
         MarkCurrentReadButton.ToolTip = markArticleText;
         System.Windows.Automation.AutomationProperties.SetName(MarkCurrentReadButton, markArticleText);

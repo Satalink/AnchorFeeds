@@ -1,6 +1,6 @@
 # AnchorFeeds skins
 
-Skins control **layout, typography, chrome, shape, and density**. They do not own colors. Colors come from the selected **Theme** (Light, Dark, Charcoal, System Desktop, or a future Custom palette). You can mix any valid skin with any theme.
+Skins control **layout, typography, chrome, shape, and density**. Colors come from the selected **Theme**. Included skins **Broadcast Studio**, **Modern Glass**, and **Editorial Desk** each ship a matching default theme named after the skin. You can still override that palette with Light, Dark, Charcoal, or System Desktop. Classic has no custom default theme and uses the standard Theme list.
 
 AnchorFeeds loads skins as **plain YAML or JSON token files**. It never runs scripts, never loads user XAML, and never loads DLLs from the skins folder. If a skin file is missing or malformed, AnchorFeeds skips it and falls back to the built-in **Classic** skin instead of crashing.
 
@@ -65,13 +65,26 @@ tokens:
   show_on_air_badge: false
   sidebar_style: standard
   list_item_style: row
+default_theme:
+  window_background: "#FF101418"
+  title_bar_background: "#FF101418"
+  sidebar_background: "#FF141A22"
+  surface_background: "#FF1A212B"
+  elevated_background: "#FF222A36"
+  text_primary: "#FFF4F1EA"
+  text_secondary: "#FFB7BDC6"
+  accent: "#FFE0A03A"
+  accent_text: "#FF1A1408"
+  border: "#FF3A414C"
+  live_indicator: "#FFE23B3B"
 ```
 
 Rules:
 
 - `id` must be 1–64 characters: lowercase letters, digits, `.`, `_`, or `-`. It cannot be `classic`, `broadcast-studio`, `modern-glass`, or `editorial-desk`.
-- `display_name` is the label shown in **Settings → Interface → Skin**.
+- `display_name` is the label shown in **Settings → Interface → Skin**. When the skin includes `default_theme`, the same name appears in the Theme list while that skin is selected.
 - Any omitted token inherits the Classic value.
+- `default_theme` is optional. Omitted color tokens inherit the Light palette, then the completed palette is validated.
 - Manifests must be 64 KB or smaller.
 - `.xaml`, `.dll`, `.exe`, and script files are ignored.
 
@@ -110,7 +123,29 @@ Player bar styles:
 
 `backdrop_mode: mica` or `acrylic` asks Windows 11 for a real DWM system backdrop (`DwmSetWindowAttribute` / `WindowBackdropType`). On Windows 10, or when DWM rejects the request, AnchorFeeds keeps the same layout and uses a translucent or solid theme surface instead of failing.
 
-`sidebar_style: contrast` derives a high-contrast navigation pane from the active Theme. It does not hardcode a palette, so Light, Dark, Charcoal, and System Desktop stay legible.
+`sidebar_style: contrast` uses the Theme `sidebar_background` when that color already contrasts with the reading surface, as Editorial Desk does with its ink-navy sidebar. Otherwise it derives a high-contrast navigation pane from the active Theme so Light, Dark, Charcoal, and System Desktop stay legible.
+
+## Default theme palette
+
+A skin may include an optional `default_theme` block with the same color tokens as a Custom palette:
+
+| Token | What it colors |
+| --- | --- |
+| `window_background` | Window chrome and outer surface |
+| `title_bar_background` / `title_bar_foreground` / `title_bar_inactive_foreground` | Custom title bar |
+| `sidebar_background` | Navigation pane |
+| `surface_background` / `elevated_background` | Reading panes, cards, and player surfaces |
+| `text_primary` / `text_secondary` / `text_muted` | Body, metadata, and muted labels |
+| `accent` / `accent_hover` / `accent_pressed` / `accent_text` | Primary actions, selection, and keyword pills |
+| `border` / `window_border` / `window_border_active` | Pane, card, and window borders |
+| `highlight` / `selected_background` | Hover and selected rows |
+| `live_indicator` | Broadcast **ON AIR** badge |
+| `danger` / `close_button_hover` / `close_button_hover_foreground` / `caption_button_hover` | Close and caption buttons |
+| `image_background` | Article image well |
+| `article_text_background` / `article_text_foreground` | Article body text |
+| `menu_hover_background` / `menu_hover_text` | Menus and combo-box highlight |
+
+Every value must be a hex color such as `#FF2563A6` or `#CC152033`. While the skin is selected, **Settings → Interface → Theme** lists the skin `display_name` as that default palette. Switching to another skin removes the previous default from the list.
 
 `show_on_air_badge: true` shows a subtle **ON AIR** badge in the title bar only while article audio is playing.
 
@@ -118,16 +153,21 @@ Player bar styles:
 
 1. The **Theme** supplies semantic colors: window, title bar, sidebar, surfaces, text, accent, borders, live indicator, and close-button hover.
 2. The **Skin** supplies structure: fonts, radii, spacing, borders, title bar height, elevation, player bar style, backdrop mode, sidebar treatment, list item shape, and the optional ON AIR badge.
-3. AnchorFeeds applies the theme brushes first, then the skin tokens. Changing Theme does not reset Skin, and changing Skin does not reset Theme.
+3. Selecting a skin in Settings auto-selects that skin's default theme when one is defined. You can then override the colors with Light, Dark, Charcoal, or System Desktop. Saving keeps the exact Skin + Theme pair.
+4. AnchorFeeds applies the theme brushes first, then the skin tokens.
 
-A user skin should not include color values. If you want a different palette, change the Theme, or wait for the Custom theme picker.
+Included default palettes:
+
+- **Broadcast Studio:** deep charcoal surfaces, amber accent, broadcast-red **ON AIR** highlight, off-white text.
+- **Modern Glass:** cool slate-blue translucent surfaces, cyan accent, luminous borders, bright text.
+- **Editorial Desk:** ink-navy sidebar, warm newsprint reading surface, copper accent and dividers.
 
 ## Create, test, and share a skin
 
 1. Copy `skins/starter-classic` to a new folder, for example `skins/my-night-desk`.
 2. Edit `skin.yaml`. Change `id` to `my-night-desk` and set `display_name`.
 3. Start AnchorFeeds, open **Settings → Interface**, and click **Refresh** next to Skin.
-4. Select your skin. Theme and skin apply immediately. Click **Save** to keep the choice, or **Cancel** to restore the previous appearance.
+4. Select your skin. If the manifest includes `default_theme`, Settings auto-selects a Theme named after the skin and previews both immediately. Click **Save** to keep the choice, or **Cancel** to restore the previous appearance.
 5. If the skin does not appear, check the troubleshooting tips below. Enable verbose debug logging in **Settings → Maintenance** to see skip reasons in `AnchorFeeds-debug.log`.
 6. To share the skin, zip the skin folder (`my-night-desk/skin.yaml`) and tell people to extract it into their `skins` folder.
 
@@ -139,5 +179,5 @@ Keep shared skins as token manifests only. Do not include executables or XAML.
 - **AnchorFeeds opened with Classic instead.** The saved `appearance_skin` is missing or invalid. Restore the skin files and click **Refresh**, or pick Classic and save.
 - **The skin was skipped.** A token is out of range, `id` is invalid, the file is too large, or the file looks like XAML/XML. Fix the manifest and refresh.
 - **Fonts look unchanged.** Use a font family installed on that PC. If the name is wrong, WPF falls back to a default face.
-- **Colors look wrong.** Colors come from Theme, not Skin. Switch Light / Dark / Charcoal / System Desktop in Settings.
+- **Colors look wrong.** Select the skin again to restore its default theme, or switch Light / Dark / Charcoal / System Desktop in Settings. Confirm `default_theme` hex values if you authored a user skin.
 - **Portable vs installed.** Portable Mode reads `skins` beside the executable. Installed mode reads `%LOCALAPPDATA%\anchorfeeds\skins`. Copy the skin into the folder that matches how you run the app.
