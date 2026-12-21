@@ -164,6 +164,11 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _imageLoadCancellation;
     private double _articleListWidthRatio = UiPreferencesService.DefaultArticleListWidthRatio;
     private double _articleImageHeightRatio = 2d / 3d;
+    private double _audioHistogramHeight = AppSettings.DefaultAudioHistogramHeight;
+    private bool _histogramResizeDragging;
+    private double _histogramResizeStartY;
+    private double _histogramResizeStartHeight;
+    private const double MinArticleReaderHeight = 120;
     private double _navigationPaneWidth = UiPreferencesService.DefaultNavigationPaneWidth;
     private bool _navigationPaneCollapsed;
     private NavigationMode _navigationMode;
@@ -366,6 +371,7 @@ public partial class MainWindow : Window
             }
         };
         StateChanged += (_, _) => SyncAudioHistogram();
+        SizeChanged += (_, _) => ApplyAudioHistogramHeightFromLayout();
         ArticleList.AddHandler(ScrollBar.ScrollEvent, new ScrollEventHandler(ArticleList_ScrollBarScroll), true);
         _articleListReadTimer.Tick += (_, _) => ApplyScrolledArticleReadState();
         DiagnosticLog.Write("Startup", "Main window initialization started.");
@@ -437,6 +443,7 @@ public partial class MainWindow : Window
         HookLibraryCounts();
         BuildNavigationTree();
         ShowArticleTextToggle.IsChecked = _settings.ShowArticleText;
+        _audioHistogramHeight = AppSettings.ClampAudioHistogramHeight(_settings.AudioHistogramHeight);
         ApplyAudioHistogramSetting(_settings.ShowAudioHistogram);
         SetUnplayedFilterState(_settings.ShowUnplayedOnly);
         SetStarredOnlyFilterState(_settings.ShowStarredOnly);
@@ -1118,6 +1125,7 @@ public partial class MainWindow : Window
             DiagnosticLog.Configure(_settings.DebugLoggingEnabled);
             DiagnosticLog.Write("Settings", "Settings saved and reloaded.");
             _articleImageHeightRatio = _settings.ArticleImageHeightRatio;
+            _audioHistogramHeight = AppSettings.ClampAudioHistogramHeight(_settings.AudioHistogramHeight);
             AppearanceService.Apply(_settings);
             ApplyInterfaceTypography();
             UpdateChromeBorder();
@@ -1294,7 +1302,161 @@ public partial class MainWindow : Window
     private void ApplyAudioHistogramSetting(bool enabled)
     {
         AudioHistogram?.SetEnabled(enabled);
+        if (AudioHistogramResizeHost is not null)
+        {
+            AudioHistogramResizeHost.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (enabled)
+        {
+            ApplyAudioHistogramHeight(_audioHistogramHeight);
+        }
+
         SyncAudioHistogram();
+    }
+
+    private void ApplyAudioHistogramHeight(double height)
+    {
+        if (AudioHistogram is null)
+        {
+            return;
+        }
+
+        var preferred = AppSettings.ClampAudioHistogramHeight(height);
+        var liveMax = GetLiveMaxAudioHistogramHeight();
+        AudioHistogram.SetHistogramHeight(Math.Min(preferred, liveMax));
+    }
+
+    private double GetLiveMaxAudioHistogramHeight()
+    {
+        if (ArticleReaderRow is null || AudioHistogram is null || ArticleReaderRow.ActualHeight <= 0)
+        {
+            return AppSettings.MaxAudioHistogramHeight;
+        }
+
+        var displayed = AudioHistogram.ActualHeight > 1
+            ? AudioHistogram.ActualHeight
+            : AudioHistogram.Height;
+        var room = ArticleReaderRow.ActualHeight - MinArticleReaderHeight;
+        return Math.Clamp(
+            displayed + room,
+            AppSettings.MinAudioHistogramHeight,
+            AppSettings.MaxAudioHistogramHeight);
+    }
+
+    private void PlayerCardGrid_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        ApplyAudioHistogramHeightFromLayout();
+
+    private void ApplyAudioHistogramHeightFromLayout()
+    {
+        if (_histogramResizeDragging ||
+            AudioHistogramResizeHost?.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        ApplyAudioHistogramHeight(_audioHistogramHeight);
+    }
+
+    private void AudioHistogramResizeHandle_MouseEnter(object sender, MouseEventArgs e) =>
+        SetAudioHistogramResizeHighlight(true);
+
+    private void AudioHistogramResizeHandle_MouseLeave(object sender, MouseEventArgs e)
+    {
+        if (!_histogramResizeDragging)
+        {
+            SetAudioHistogramResizeHighlight(false);
+        }
+    }
+
+    private void AudioHistogramResizeHandle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (AudioHistogramResizeHandle is null || AudioHistogram is null)
+        {
+            return;
+        }
+
+        _histogramResizeDragging = true;
+        _histogramResizeStartY = e.GetPosition(this).Y;
+        _histogramResizeStartHeight = AudioHistogram.ActualHeight > 1
+            ? AudioHistogram.ActualHeight
+            : AudioHistogram.Height;
+        AudioHistogramResizeHandle.CaptureMouse();
+        SetAudioHistogramResizeHighlight(true);
+        e.Handled = true;
+    }
+
+    private void AudioHistogramResizeHandle_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_histogramResizeDragging || e.LeftButton != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        var delta = _histogramResizeStartY - e.GetPosition(this).Y;
+        var proposed = AppSettings.ClampAudioHistogramHeight(_histogramResizeStartHeight + delta);
+        ApplyAudioHistogramHeight(proposed);
+        if (AudioHistogram is not null)
+        {
+            _audioHistogramHeight = AudioHistogram.Height;
+        }
+
+        e.Handled = true;
+    }
+
+    private void AudioHistogramResizeHandle_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        FinishAudioHistogramResize();
+        e.Handled = true;
+    }
+
+    private void AudioHistogramResizeHandle_LostMouseCapture(object sender, MouseEventArgs e) =>
+        FinishAudioHistogramResize();
+
+    private void FinishAudioHistogramResize()
+    {
+        if (!_histogramResizeDragging)
+        {
+            return;
+        }
+
+        _histogramResizeDragging = false;
+        AudioHistogramResizeHandle?.ReleaseMouseCapture();
+        SetAudioHistogramResizeHighlight(AudioHistogramResizeHandle?.IsMouseOver == true);
+
+        var height = AppSettings.ClampAudioHistogramHeight(
+            AudioHistogram?.ActualHeight > 1 ? AudioHistogram.ActualHeight : _audioHistogramHeight);
+        try
+        {
+            _settingsService.SaveAudioHistogramHeight(height);
+            _audioHistogramHeight = _settings.AudioHistogramHeight = height;
+            ApplyAudioHistogramHeight(height);
+        }
+        catch (Exception ex)
+        {
+            ApplyAudioHistogramHeight(_audioHistogramHeight);
+            MessageBox.Show(this, ex.Message, "Could not save histogram height", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void SetAudioHistogramResizeHighlight(bool highlighted)
+    {
+        if (AudioHistogramResizeHandle is null || AudioHistogramResizeGrip is null)
+        {
+            return;
+        }
+
+        if (highlighted)
+        {
+            AudioHistogramResizeHandle.SetResourceReference(Border.BackgroundProperty, "HighlightBrush");
+            AudioHistogramResizeGrip.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+            AudioHistogramResizeGrip.Opacity = 1;
+            return;
+        }
+
+        AudioHistogramResizeHandle.Background = Brushes.Transparent;
+        AudioHistogramResizeGrip.SetResourceReference(Border.BackgroundProperty, "BorderBrush");
+        AudioHistogramResizeGrip.Opacity = 0.75;
     }
 
     private void SyncAudioHistogram()

@@ -104,6 +104,18 @@ public sealed class AppSettings
     [YamlMember(Alias = "show_audio_histogram")]
     public bool ShowAudioHistogram { get; set; } = true;
 
+    public const double DefaultAudioHistogramHeight = 52;
+    public const double MinAudioHistogramHeight = 24;
+    public const double MaxAudioHistogramHeight = 160;
+
+    [YamlMember(Alias = "audio_histogram_height")]
+    public double AudioHistogramHeight { get; set; } = DefaultAudioHistogramHeight;
+
+    public static double ClampAudioHistogramHeight(double value) =>
+        double.IsFinite(value)
+            ? Math.Clamp(value, MinAudioHistogramHeight, MaxAudioHistogramHeight)
+            : DefaultAudioHistogramHeight;
+
     [YamlMember(Alias = "close_to_tray")]
     public bool CloseToTray { get; set; }
 
@@ -387,6 +399,8 @@ public sealed class AppSettings
         {
             throw new InvalidDataException("article_image_height_ratio must be between 0.2 and 0.8.");
         }
+
+        AudioHistogramHeight = ClampAudioHistogramHeight(AudioHistogramHeight);
 
         if (ArticleSortOrder is not ("alphabetical_ascending" or "alphabetical_descending" or "newest_first" or "oldest_first"))
         {

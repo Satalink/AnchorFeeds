@@ -31,6 +31,78 @@ public sealed class AudioHistogramTests
         settings.Validate();
     }
 
+    [Fact]
+    public void AppSettings_AudioHistogramHeight_DefaultsTo52()
+    {
+        var settings = new AppSettings();
+        Assert.Equal(AppSettings.DefaultAudioHistogramHeight, settings.AudioHistogramHeight);
+        Assert.Equal(52, settings.AudioHistogramHeight);
+    }
+
+    [Fact]
+    public void Yaml_MissingAudioHistogramHeight_KeepsDefault52()
+    {
+        var settings = Deserialize("""
+            output_dir: audio
+            retention: 12 hours
+            feed_sources:
+            - name: Example
+              url: https://example.com/feed.xml
+              group: other
+              update_period: inherit
+            """);
+
+        Assert.Equal(AppSettings.DefaultAudioHistogramHeight, settings.AudioHistogramHeight);
+        settings.Validate();
+        Assert.Equal(52, settings.AudioHistogramHeight);
+    }
+
+    [Theory]
+    [InlineData(24)]
+    [InlineData(52)]
+    [InlineData(96.5)]
+    [InlineData(160)]
+    public void Yaml_RoundTripsAudioHistogramHeight(double height)
+    {
+        var original = CreateValidSettings();
+        original.AudioHistogramHeight = height;
+
+        var serializer = new SerializerBuilder()
+            .ConfigureDefaultValuesHandling(DefaultValuesHandling.OmitNull)
+            .Build();
+        var yaml = serializer.Serialize(original);
+        Assert.Contains("audio_histogram_height:", yaml, StringComparison.Ordinal);
+
+        var loaded = Deserialize(yaml);
+        loaded.Validate();
+        Assert.Equal(height, loaded.AudioHistogramHeight);
+    }
+
+    [Theory]
+    [InlineData(10, 24)]
+    [InlineData(23.9, 24)]
+    [InlineData(160.1, 160)]
+    [InlineData(400, 160)]
+    public void Validate_ClampsAudioHistogramHeight(double stored, double expected)
+    {
+        var settings = CreateValidSettings();
+        settings.AudioHistogramHeight = stored;
+        settings.Validate();
+        Assert.Equal(expected, settings.AudioHistogramHeight);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Validate_NonFiniteAudioHistogramHeight_ResetsToDefault(double stored)
+    {
+        var settings = CreateValidSettings();
+        settings.AudioHistogramHeight = stored;
+        settings.Validate();
+        Assert.Equal(AppSettings.DefaultAudioHistogramHeight, settings.AudioHistogramHeight);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

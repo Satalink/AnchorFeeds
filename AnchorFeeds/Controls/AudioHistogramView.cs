@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
+using AnchorFeeds.Models;
 using AnchorFeeds.Services;
 using Color = System.Windows.Media.Color;
 
@@ -25,8 +26,7 @@ public sealed class AudioHistogramView : FrameworkElement
 
     public AudioHistogramView()
     {
-        Height = 18;
-        MinHeight = 18;
+        SetHistogramHeight(AppSettings.DefaultAudioHistogramHeight);
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
         IsHitTestVisible = false;
@@ -41,6 +41,15 @@ public sealed class AudioHistogramView : FrameworkElement
         Unloaded += (_, _) => StopCapture();
         IsVisibleChanged += (_, _) => UpdateRunningState();
         AppearanceService.AppearanceChanged += OnAppearanceChanged;
+    }
+
+    public void SetHistogramHeight(double height)
+    {
+        var clamped = AppSettings.ClampAudioHistogramHeight(height);
+        Height = clamped;
+        MinHeight = clamped;
+        MaxHeight = clamped;
+        InvalidateVisual();
     }
 
     public void SetEnabled(bool enabled)
@@ -92,7 +101,7 @@ public sealed class AudioHistogramView : FrameworkElement
         }
 
         var palette = HistogramPalette.Current();
-        var radius = palette.ContainerRadius;
+        var radius = Math.Min(palette.ContainerRadius, height / 2);
         drawingContext.DrawRoundedRectangle(
             palette.ContainerBrush,
             palette.ContainerPen,
@@ -101,11 +110,11 @@ public sealed class AudioHistogramView : FrameworkElement
             radius);
 
         const double gap = 2;
-        const double inset = 3;
+        var inset = VerticalInsetFor(height);
         var usableWidth = Math.Max(0, width - inset * 2);
         var usableHeight = Math.Max(0, height - inset * 2);
         var barWidth = Math.Max(1.5, (usableWidth - gap * (_display.Length - 1)) / _display.Length);
-        var baselineHeight = Math.Max(1.5, usableHeight * AudioSpectrum.QuietBaseline);
+        var baselineHeight = Math.Max(BaselineMinFor(height), usableHeight * AudioSpectrum.QuietBaseline);
 
         for (var i = 0; i < _display.Length; i++)
         {
@@ -124,6 +133,18 @@ public sealed class AudioHistogramView : FrameworkElement
                 cap,
                 cap);
         }
+    }
+
+    private static double VerticalInsetFor(double height)
+    {
+        var scale = height / AppSettings.DefaultAudioHistogramHeight;
+        return Math.Clamp(4.5 * scale, 3, 8);
+    }
+
+    private static double BaselineMinFor(double height)
+    {
+        var scale = height / AppSettings.DefaultAudioHistogramHeight;
+        return Math.Max(1.5, 2.4 * scale);
     }
 
     private void Tick()
