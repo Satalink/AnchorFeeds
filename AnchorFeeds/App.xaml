@@ -51,9 +51,8 @@
         <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="WindowBevelWidth">0</sys:Double>
         <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="WindowBevelStrength">0</sys:Double>
         <Thickness x:Key="WindowBevelPadding">0</Thickness>
-        <SolidColorBrush x:Key="WindowBevelSpecularBrush" Color="#FFFFFFFF" />
-        <SolidColorBrush x:Key="WindowBevelFaceBrush" Color="#FFF4F6F8" />
-        <SolidColorBrush x:Key="WindowBevelShadowBrush" Color="#FFD0D5DB" />
+        <SolidColorBrush x:Key="WindowBevelOuterEdgeBrush" Color="#FFD0D5DB" />
+        <SolidColorBrush x:Key="WindowBevelInnerEdgeBrush" Color="#FFFFFFFF" />
         <SolidColorBrush x:Key="WindowBevelWellBrush" Color="#FFD0D5DB" />
         <SolidColorBrush x:Key="WindowBevelWellHighlightBrush" Color="#FFFFFFFF" />
         <SolidColorBrush x:Key="WindowBevelOuterBrush" Color="#FFD0D5DB" />

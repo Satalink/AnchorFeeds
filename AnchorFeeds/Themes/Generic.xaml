@@ -9,16 +9,9 @@
                 <ControlTemplate TargetType="{x:Type controls:WindowBevelFrame}">
                     <Grid SnapsToDevicePixels="True">
                         <Border x:Name="PART_Chassis"
-                                IsHitTestVisible="False"
-                                Background="{TemplateBinding Background}" />
-                        <Border x:Name="PART_TopHighlight" Height="2" VerticalAlignment="Top"
                                 IsHitTestVisible="False" />
-                        <Border x:Name="PART_LeftHighlight" Width="2" HorizontalAlignment="Left"
-                                IsHitTestVisible="False" />
-                        <Border x:Name="PART_BottomShadow" Height="2" VerticalAlignment="Bottom"
-                                IsHitTestVisible="False" />
-                        <Border x:Name="PART_RightShadow" Width="2" HorizontalAlignment="Right"
-                                IsHitTestVisible="False" />
+                        <controls:WindowBevelMiter x:Name="PART_Miter"
+                                                   IsHitTestVisible="False" />
                         <Border x:Name="PART_InnerWell"
                                 ClipToBounds="True"
                                 Background="{DynamicResource WindowBackgroundBrush}">

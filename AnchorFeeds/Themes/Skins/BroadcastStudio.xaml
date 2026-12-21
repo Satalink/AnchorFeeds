@@ -24,6 +24,6 @@
     <sys:Boolean x:Key="ShowOnAirBadge">True</sys:Boolean>
     <sys:String x:Key="SidebarStyle">standard</sys:String>
     <sys:String x:Key="ListItemStyle">structured</sys:String>
-    <sys:Double x:Key="WindowBevelWidth">23</sys:Double>
+    <sys:Double x:Key="WindowBevelWidth">25</sys:Double>
     <sys:Double x:Key="WindowBevelStrength">0.88</sys:Double>
 </ResourceDictionary>

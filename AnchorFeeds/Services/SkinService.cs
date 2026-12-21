@@ -137,9 +137,8 @@ public static class SkinService
             active: true,
             WindowBackdropService.LastEffectiveMode);
         var resources = Application.Current.Resources;
-        resources["WindowBevelSpecularBrush"] = Brush(palette.Specular);
-        resources["WindowBevelFaceBrush"] = Brush(palette.Face);
-        resources["WindowBevelShadowBrush"] = Brush(palette.Shadow);
+        resources["WindowBevelOuterEdgeBrush"] = Brush(palette.OuterEdge);
+        resources["WindowBevelInnerEdgeBrush"] = Brush(palette.InnerEdge);
         resources["WindowBevelWellBrush"] = Brush(palette.Well);
         resources["WindowBevelWellHighlightBrush"] = Brush(palette.WellHighlight);
         resources["WindowBevelOuterBrush"] = Brush(palette.Outer);
