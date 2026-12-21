@@ -655,7 +655,7 @@ public partial class MainWindow : Window
 
             var answer = MessageBox.Show(
                 this,
-                $"AnchorFeeds {update.Tag} is available (you have {AppUpdateService.CurrentVersion}).\n\nDownload and install it now? AnchorFeeds will close while it updates and restart afterwards.",
+                $"AnchorFeeds {update.Tag} is available (you have {AppUpdateService.CurrentVersionText}).\n\nDownload and install it now? AnchorFeeds will close while it updates and restart afterwards.",
                 "Update available",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Information);

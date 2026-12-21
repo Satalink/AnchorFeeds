@@ -30,7 +30,7 @@
       "presentation": { "reveal": "always", "panel": "shared" }
           },
           {
-            "label": "Publish AnchorFeeds Release (version prompt, MSI, GitHub release)",
+            "label": "Publish AnchorFeeds Release (MSI, GitHub release)",
             "type": "shell",
             "options": {
               "shell": {
@@ -38,18 +38,15 @@
                 "args": ["-NoProfile", "-Command"]
               }
             },
-            "command": "& '${workspaceFolder}\\scripts\\Publish-Release.ps1' -Version '${input:releaseVersion}'",
+            "command": "& '${workspaceFolder}\\scripts\\Publish-Release.ps1'",
             "group": "build",
             "problemMatcher": "$msCompile",
             "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "Publish AnchorFeeds Release (version prompt, MSI, GitHub release)",
+      "dependsOn": "Publish AnchorFeeds Release (MSI, GitHub release)",
+      "problemMatcher": []
     }
-  ],
-  "inputs": [
-          {
-            "id": "releaseVersion",
-            "type": "promptString",
-            "description": "Release version (e.g. 1.0.1). Builds the MSI, commits, pushes and publishes a GitHub release.",
-            "default": "1.0.1"
-          }
   ]
 }

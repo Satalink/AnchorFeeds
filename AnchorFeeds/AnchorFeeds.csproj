@@ -7,7 +7,7 @@
     <AssemblyTitle>AnchorFeeds</AssemblyTitle>
     <Product>AnchorFeeds</Product>
     <Company>Satalink</Company>
-    <Version>1.0.7</Version>
+    <Version>2026.12.20.0</Version>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <ApplicationIcon>Assets\AnchorFeeds.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
@@ -36,15 +36,34 @@
     <Content Include="Assets\AnchorFeeds_splash.mp4" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <Target Name="ValidateCalVer">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.(0|[1-9][0-9]{0,2})$'))"
+           Text="Version must use YYYY.MM.DD.iteration, with iteration from 0 to 999 and no leading zeros." />
+    <PropertyGroup>
+      <CalVerYear>$([System.Int32]::Parse($([System.String]::Copy('$(Version)').Split('.')[0])))</CalVerYear>
+      <CalVerMonth>$([System.Int32]::Parse($([System.String]::Copy('$(Version)').Split('.')[1])))</CalVerMonth>
+      <CalVerDay>$([System.Int32]::Parse($([System.String]::Copy('$(Version)').Split('.')[2])))</CalVerDay>
+      <CalVerIteration>$([System.Int32]::Parse($([System.String]::Copy('$(Version)').Split('.')[3])))</CalVerIteration>
+    </PropertyGroup>
+    <Error Condition="$(CalVerYear) &lt; 2002 or $(CalVerYear) &gt; 2255 or $(CalVerMonth) &lt; 1 or $(CalVerMonth) &gt; 12 or $(CalVerDay) &lt; 1"
+           Text="Version must contain a valid date between 2002-01-01 and 2255-12-31." />
+    <Error Condition="$(CalVerDay) &gt; $([System.DateTime]::DaysInMonth($(CalVerYear), $(CalVerMonth)))"
+           Text="Version must contain a valid calendar date." />
+    <PropertyGroup>
+      <InstallerProductVersion>$([MSBuild]::Subtract($(CalVerYear), 2000)).$(CalVerMonth).$([MSBuild]::Add($([MSBuild]::Multiply($(CalVerDay), 1000)), $(CalVerIteration)))</InstallerProductVersion>
+    </PropertyGroup>
+  </Target>
+
   <!-- Release publishes also produce AnchorFeeds-Setup.msi at the repository root. Pass -p:BuildInstaller=false to skip. -->
   <Target Name="BuildInstaller" AfterTargets="Publish"
-          Condition="'$(Configuration)' == 'Release' and '$(BuildInstaller)' != 'false'">
+          Condition="'$(Configuration)' == 'Release' and '$(BuildInstaller)' != 'false'"
+          DependsOnTargets="ValidateCalVer">
     <PropertyGroup>
       <InstallerProject>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\Installer\AnchorFeeds.Installer.wixproj'))</InstallerProject>
       <InstallerPublishDir>$([System.IO.Path]::GetFullPath('$(PublishDir)').TrimEnd('\'))</InstallerPublishDir>
       <InstallerOutputDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\Installer\bin'))</InstallerOutputDir>
     </PropertyGroup>
-    <Exec Command="dotnet build &quot;$(InstallerProject)&quot; -c Release -p:AppPublishDir=&quot;$(InstallerPublishDir)&quot; -p:ProductVersion=$(Version)" />
+    <Exec Command="dotnet build &quot;$(InstallerProject)&quot; -c Release -p:AppPublishDir=&quot;$(InstallerPublishDir)&quot; -p:ProductVersion=$(InstallerProductVersion) -p:AppVersion=$(Version)" />
     <Copy SourceFiles="$(InstallerOutputDir)\x64\Release\AnchorFeeds-Setup.msi"
           DestinationFolder="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..'))" />
   </Target>

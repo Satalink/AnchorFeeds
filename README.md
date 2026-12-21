@@ -49,7 +49,9 @@ dotnet publish .\AnchorFeeds\AnchorFeeds.csproj -c Release -r win-x64 --self-con
 
 A Release publish also builds the MSI and copies it to the repository root as `AnchorFeeds-Setup.msi`. Add `-p:BuildInstaller=false` to skip it. The published executable needs `settings.yaml` beside it.
 
-In VS Code, **Ctrl+Shift+B** publishes without the MSI. **Alt+Shift+B** prompts for a version, builds the MSI, commits the version bump, pushes, and publishes a GitHub release (requires the `gh` CLI, signed in).
+In VS Code, **Ctrl+Shift+B** publishes without the MSI. **Alt+Shift+B** automatically selects a version, builds the MSI, commits the version bump, pushes, and publishes a GitHub release (requires the `gh` CLI, signed in, and access to the push remote).
+
+Release versions use local date `YYYY.MM.DD.iteration`, for example `2026.12.20.0`. The release script starts at 0 and increments the highest iteration in the project version or local and push-remote tags for that day, up to 999. The supported years are 2002 through 2255. Tags are prefixed with `v`. Windows Installer uses a separate, automatically calculated three-part version so same-day releases upgrade correctly. Build the installer through the app's Release publish rather than building the installer project directly.
 
 ## Quick start
 

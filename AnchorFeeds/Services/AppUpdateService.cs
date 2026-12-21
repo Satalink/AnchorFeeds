@@ -15,13 +15,16 @@ public static class AppUpdateService
 
     private static readonly HttpClient HttpClient = CreateClient();
 
+    public static string CurrentVersionText =>
+        Assembly.GetEntryAssembly()?
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+', 2)[0]
+        ?? "Unknown";
+
     public static Version CurrentVersion
     {
         get
         {
-            var text = Assembly.GetEntryAssembly()?
-                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-            return ParseVersion(text) ?? new Version(0, 0, 0);
+            return ParseVersion(CurrentVersionText) ?? new Version(0, 0, 0);
         }
     }
 

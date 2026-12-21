@@ -1,17 +1,35 @@
-param(
-    [string]$Version
-)
-
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
+. (Join-Path $PSScriptRoot 'Get-NextReleaseVersion.ps1')
 
 $csproj = Join-Path $root 'AnchorFeeds\AnchorFeeds.csproj'
 $current = ([regex]::Match((Get-Content $csproj -Raw), '<Version>([^<]+)</Version>')).Groups[1].Value
 
-if (-not $Version) { $Version = Read-Host "Release version (current $current, e.g. 1.0.1)" }
-$Version = $Version.Trim().TrimStart('v')
-if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version '$Version' must look like 1.2.3." }
+$today = Get-Date
+$datePart = $today.ToString('yyyy.MM.dd', [System.Globalization.CultureInfo]::InvariantCulture)
+$branch = git symbolic-ref --quiet --short HEAD
+if ($LASTEXITCODE -ne 0 -or -not $branch) { throw 'A checked-out branch is required to publish a release.' }
+$remote = git config --get "branch.$branch.pushRemote"
+if (-not $remote) { $remote = git config --get remote.pushDefault }
+if (-not $remote) { $remote = git config --get "branch.$branch.remote" }
+if (-not $remote) {
+    $remotes = @(git remote)
+    if ($LASTEXITCODE -ne 0) { throw 'Could not list Git remotes.' }
+    if ($remotes -contains 'origin') { $remote = 'origin' }
+    elseif ($remotes.Count -eq 1) { $remote = $remotes[0] }
+    else { throw 'Could not determine the push remote.' }
+}
+$localTags = @(git tag --list "v$datePart.*")
+if ($LASTEXITCODE -ne 0) { throw 'Could not list local release tags.' }
+$remoteTags = @(git ls-remote --tags $remote "refs/tags/v$datePart.*")
+if ($LASTEXITCODE -ne 0) { throw "Could not list release tags on $remote." }
+$remoteTags = @($remoteTags | ForEach-Object { $_ -replace '^.*refs/tags/', '' })
+$Version = Get-NextReleaseVersion -Date $today -ExistingVersions (@($current) + $localTags + $remoteTags)
+Write-Host "Release version: $Version"
+
+dotnet msbuild $csproj -nologo -t:ValidateCalVer "-p:Version=$Version"
+if ($LASTEXITCODE -ne 0) { throw "Invalid calendar version '$Version'." }
 
 $tag = "v$Version"
 if (git tag --list $tag) { throw "Tag $tag already exists." }
